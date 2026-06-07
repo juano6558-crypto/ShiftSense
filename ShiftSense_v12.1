@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ShiftSense v12 · Kan Sushi</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0908;--surf:#141210;--surf2:#1c1917;--surf3:#222018;
+  --b1:#272320;--b2:#32302c;
+  --ink:#f0ebe3;--ink2:#b8b0a5;--ink3:#6b6258;
+  --red:#d44a12;--red-bg:#1a0b06;--red-dim:rgba(212,74,18,.15);
+  --green:#3a8a55;--green-bg:#061209;--green-dim:rgba(58,138,85,.15);
+  --yel:#c8860a;--yel-bg:#14100a;--yel-dim:rgba(200,134,10,.15);
+  --gold:#b87c1a;--acc:#d44a12;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif;font-weight:300;-webkit-font-smoothing:antialiased}
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* TOPBAR */
+.topbar{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:12px 16px 10px;border-bottom:1px solid var(--b1);background:rgba(10,9,8,.96);backdrop-filter:blur(20px);z-index:20}
+.logo{font-family:Georgia,serif;font-size:17px;letter-spacing:-.2px}
+.logo em{color:var(--acc);font-style:normal}
+.logo-sub{font-size:9px;color:var(--ink3);letter-spacing:.09em;text-transform:uppercase;margin-top:2px}
+.clk{text-align:right;cursor:pointer}
+.clk-t{font-family:monospace;font-size:16px;font-weight:500;letter-spacing:.04em}
+.clk-d{font-size:9px;color:var(--ink3);letter-spacing:.1em;text-transform:uppercase;margin-top:1px}
+.clk-live{display:inline-block;font-size:8px;background:rgba(212,74,18,.2);color:var(--acc);border:1px solid rgba(212,74,18,.3);border-radius:8px;padding:1px 5px;margin-left:5px;vertical-align:middle;letter-spacing:.05em}
+
+/* STATUS */
+.status-bar{flex-shrink:0;display:flex;align-items:center;gap:5px;padding:5px 16px;font-size:9px;color:var(--ink3);letter-spacing:.05em;border-bottom:1px solid var(--b1);background:var(--surf)}
+.ddot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.ddot.ok{background:#3a8a55;animation:pulse 2s infinite}
+.ddot.warn{background:var(--yel)}
+.ddot.err{background:var(--red)}
+.ddot.off{background:var(--ink3)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* CTX BAR */
+.ctx-bar{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:7px 16px;background:var(--surf);border-bottom:1px solid var(--b1)}
+.ctx-tags{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.ctx-t{font-size:10px;padding:3px 9px;border-radius:20px;border:1px solid rgba(58,138,85,.4);color:#3a8a55}
+.ctx-t.w{border-color:rgba(212,74,18,.4);color:var(--acc)}
+.ctx-edit{font-size:10px;color:var(--acc);cursor:pointer;border-bottom:1px solid rgba(212,74,18,.3);white-space:nowrap}
+
+/* VIEWS */
+.views{flex:1;overflow:hidden;position:relative}
+.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding-bottom:88px;transition:opacity .25s,transform .25s}
+.view.hidden{opacity:0;pointer-events:none;transform:translateX(16px)}
+.view.visible{opacity:1;pointer-events:all;transform:translateX(0)}
+
+/* ── CLOSED / PRE-SHIFT SCREENS ── */
+.status-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:32px 24px;text-align:center;gap:14px}
+.status-icon{font-size:52px;margin-bottom:4px}
+.status-title{font-family:Georgia,serif;font-size:28px;line-height:1.2}
+.status-sub{font-size:13px;color:var(--ink2);line-height:1.7;max-width:280px}
+.status-next{font-size:11px;color:var(--ink3);margin-top:4px}
+.status-time-badge{font-family:monospace;font-size:22px;font-weight:500;color:var(--acc);background:rgba(212,74,18,.1);border:1px solid rgba(212,74,18,.25);border-radius:10px;padding:10px 20px;margin-top:6px}
+.prep-task{background:var(--surf);border:1px solid var(--b2);border-radius:8px;padding:11px 14px;width:100%;max-width:300px;text-align:left;font-size:12px;color:var(--ink2);line-height:1.7}
+.prep-task-title{font-size:10px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+
+/* ACTION CARD */
+.action-card{margin:14px 14px 0;border-radius:12px;padding:18px 16px;cursor:pointer}
+.action-card.rush{background:var(--red-bg);border:2px solid rgba(212,74,18,.6)}
+.action-card.cut{background:var(--green-bg);border:2px solid rgba(58,138,85,.6)}
+.action-card.wait{background:var(--yel-bg);border:2px solid rgba(200,134,10,.5)}
+.action-card.degraded{background:var(--surf);border:2px solid var(--b2)}
+.ac-main{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
+.ac-dot{width:46px;height:46px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px}
+.ac-dot.rush{background:var(--red-dim);border:1.5px solid rgba(212,74,18,.3)}
+.ac-dot.cut{background:var(--green-dim);border:1.5px solid rgba(58,138,85,.3)}
+.ac-dot.wait{background:var(--yel-dim);border:1.5px solid rgba(200,134,10,.3)}
+.ac-dot.degraded{background:rgba(100,90,80,.12);border:1.5px solid var(--b2)}
+.ac-action{font-family:Georgia,serif;font-size:26px;line-height:1.1;margin-bottom:4px}
+.ac-action.rush{color:#ff6b3d}.ac-action.cut{color:#5dba7d}.ac-action.wait{color:#e09b3a}.ac-action.degraded{color:var(--ink3)}
+.ac-reason{font-size:12.5px;line-height:1.65;color:var(--ink2)}
+.ac-reason strong{color:var(--ink);font-weight:500}
+.ac-next{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:8px;margin-top:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.nhr-lbl{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.12em;margin-bottom:4px}
+.nhr-val{font-family:Georgia,serif;font-size:28px;line-height:1}
+.nhr-val.rush{color:#ff6b3d}.nhr-val.cut{color:#5dba7d}.nhr-val.wait{color:#e09b3a}
+.nhr-sub{font-size:10px;color:var(--ink3);margin-top:3px}
+.nhr-badge{font-size:10px;font-weight:600;padding:5px 12px;border-radius:20px;letter-spacing:.06em;text-transform:uppercase}
+.nhr-badge.rush{background:var(--red-dim);color:#ff6b3d;border:1px solid rgba(212,74,18,.3)}
+.nhr-badge.cut{background:var(--green-dim);color:#5dba7d;border:1px solid rgba(58,138,85,.3)}
+.nhr-badge.wait{background:var(--yel-dim);color:#e09b3a;border:1px solid rgba(200,134,10,.3)}
+.ac-meta{display:flex;border-top:1px solid rgba(255,255,255,.05);margin-top:12px}
+.ac-meta-item{flex:1;padding:9px 12px;text-align:center;border-right:1px solid rgba(255,255,255,.05)}
+.ac-meta-item:last-child{border-right:none}
+.ac-meta-val{font-size:12px;font-weight:600}
+.ac-meta-val.ok{color:#5dba7d}.ac-meta-val.med{color:#e09b3a}.ac-meta-val.low{color:#ff6b3d}
+.ac-meta-lbl{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
+.ac-confirmed{padding:10px 14px;background:rgba(58,138,85,.1);border-top:1px solid rgba(58,138,85,.2);display:none;align-items:center;justify-content:space-between;border-radius:0 0 10px 10px}
+.ac-conf-txt{font-size:12px;color:#5dba7d}
+.ac-conf-sub{font-size:10px;color:var(--ink3);margin-top:2px}
+.ac-conf-timer{font-family:monospace;font-size:14px;color:#5dba7d}
+
+/* SECTION */
+.sec{margin:10px 14px 0}
+.sec-lbl{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.14em;margin-bottom:7px;padding:0 2px}
+
+/* OT ALERTS */
+.ot-alert{background:rgba(200,134,10,.1);border:1px solid rgba(200,134,10,.35);border-radius:8px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.ot-alert-left{font-size:12px;color:#e09b3a;line-height:1.5}
+.ot-alert-name{font-weight:600}
+.ot-badge{font-size:9px;font-weight:700;padding:3px 9px;border-radius:12px;white-space:nowrap}
+.ot-badge.warn{background:rgba(200,134,10,.2);color:#e09b3a;border:1px solid rgba(200,134,10,.3)}
+.ot-badge.crit{background:rgba(212,74,18,.2);color:#ff6b3d;border:1px solid rgba(212,74,18,.3)}
+
+/* TIMELINE 2H */
+.tl2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tls{background:var(--surf);border:1px solid var(--b2);border-radius:8px;padding:12px 10px;text-align:center}
+.tls.now{border-color:var(--acc);background:rgba(212,74,18,.07)}
+.tls.rush{border-color:rgba(212,74,18,.35)}.tls.cut{border-color:rgba(58,138,85,.35)}.tls.wait{border-color:rgba(200,134,10,.25)}
+.tls-hr{font-family:monospace;font-size:10px;font-weight:500;color:var(--ink2);margin-bottom:4px}
+.tls-v{font-family:Georgia,serif;font-size:20px;line-height:1;margin-bottom:4px}
+.tls-v.rush{color:#ff6b3d}.tls-v.cut{color:#5dba7d}.tls-v.wait{color:#e09b3a}.tls-v.now{color:var(--acc)}
+.tls-s{font-size:11px;color:var(--ink3);margin-bottom:3px}
+.tls-b{display:inline-block;font-size:8px;font-weight:600;padding:2px 6px;border-radius:8px;margin-top:3px;letter-spacing:.05em;text-transform:uppercase}
+.tls-b.rush{background:var(--red-dim);color:#ff6b3d}.tls-b.cut{background:var(--green-dim);color:#5dba7d}
+.tls-b.wait{background:var(--yel-dim);color:#e09b3a}.tls-b.now{background:rgba(212,74,18,.15);color:var(--acc)}
+
+/* OP SUGGESTIONS */
+.op-suggestion{background:var(--surf2);border:1px solid var(--b2);border-radius:9px;overflow:hidden;margin-bottom:7px}
+.op-suggestion.cut-sug{border-color:rgba(212,74,18,.35);background:rgba(212,74,18,.04)}
+.op-suggestion.keep-sug{border-color:rgba(58,138,85,.25)}
+.op-sug-hdr{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid var(--b1)}
+.op-sug-role{font-size:10px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.1em}
+.op-sug-badge{font-size:9px;font-weight:700;padding:3px 9px;border-radius:12px;text-transform:uppercase;letter-spacing:.07em}
+.op-sug-badge.cut-b{background:rgba(212,74,18,.2);color:#ff6b3d;border:1px solid rgba(212,74,18,.3)}
+.op-sug-badge.keep-b{background:rgba(58,138,85,.2);color:#5dba7d;border:1px solid rgba(58,138,85,.3)}
+.op-sug-badge.ok-b{background:rgba(255,255,255,.05);color:var(--ink3);border:1px solid var(--b2)}
+.op-emp-row{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid var(--b1)}
+.op-emp-row:last-child{border-bottom:none}
+.op-emp-row.sug-cut{background:rgba(212,74,18,.04)}
+.op-emp-row.sug-keep{background:rgba(58,138,85,.03)}
+.op-emp-left{display:flex;align-items:center;gap:9px}
+.op-emp-icon{font-size:14px}
+.op-emp-name{font-size:13px;font-weight:500}
+.op-emp-level{font-size:10px;color:var(--ink3);margin-top:1px}
+.op-emp-right{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.op-emp-hrs{font-family:monospace;font-size:11px;color:var(--ink2)}
+.op-emp-hrs-w{font-size:9px;color:var(--ink3)}
+.op-emp-action{font-size:9px;font-weight:700;padding:3px 9px;border-radius:10px;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.op-emp-action.candidate{background:rgba(212,74,18,.18);color:#ff6b3d}
+.op-emp-action.mantener{background:rgba(58,138,85,.15);color:#5dba7d}
+.op-emp-action.neutral{background:rgba(255,255,255,.05);color:var(--ink3)}
+.op-emp-ot{font-size:9px;color:#e09b3a;margin-top:2px}
+.op-emp-override{font-size:9px;color:#6aabdd;margin-top:2px}
+
+/* FULL PANEL */
+.risk-banner{margin:14px 14px 0;border-radius:10px;padding:14px 16px;background:rgba(212,74,18,.08);border:1px solid rgba(212,74,18,.3)}
+.rb-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.rb-title{font-size:10px;font-weight:600;color:var(--acc);text-transform:uppercase;letter-spacing:.1em}
+.rb-status{font-size:10px;padding:3px 9px;border-radius:12px;background:var(--red-dim);color:#ff6b3d;border:1px solid rgba(212,74,18,.3)}
+.rb-action{font-family:Georgia,serif;font-size:20px;color:#ff6b3d;margin-bottom:4px}
+.rb-sub{font-size:12px;color:var(--ink2);line-height:1.5}
+.lsum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.lcard{background:var(--surf);border:1px solid var(--b2);border-radius:8px;padding:12px 10px;text-align:center}
+.lnum{font-family:Georgia,serif;font-size:22px;line-height:1}
+.lnum.r{color:#ff6b3d}.lnum.g{color:#5dba7d}.lnum.b{color:#6aabdd}
+.llbl{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;margin-top:4px;line-height:1.3}
+.tlf{display:flex;flex-direction:column;gap:6px}
+.tlfc{background:var(--surf);border:1px solid var(--b2);border-radius:9px;overflow:hidden}
+.tlfc.now{border-color:var(--acc)}.tlfc.rush{border-color:rgba(212,74,18,.4)}.tlfc.cut{border-color:rgba(58,138,85,.4)}.tlfc.wait{border-color:rgba(200,134,10,.35)}
+.tlfc-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+.tlfc-hdr.now-bg{background:rgba(212,74,18,.1)}.tlfc-hdr.rush-bg{background:rgba(212,74,18,.07)}
+.tlfc-hdr.cut-bg{background:rgba(58,138,85,.07)}.tlfc-hdr.wait-bg{background:rgba(200,134,10,.06)}
+.tlfc-hr{font-family:monospace;font-size:14px;font-weight:500}
+.tlfc-hr span{font-size:9px;color:var(--ink3);margin-left:5px}
+.tlbdg{font-size:9px;font-weight:600;padding:4px 10px;border-radius:20px;letter-spacing:.06em;text-transform:uppercase}
+.tlbdg.now{background:rgba(212,74,18,.2);color:var(--acc);border:1px solid rgba(212,74,18,.3)}
+.tlbdg.rush{background:var(--red-dim);color:#ff6b3d;border:1px solid rgba(212,74,18,.3)}
+.tlbdg.cut{background:var(--green-dim);color:#5dba7d;border:1px solid rgba(58,138,85,.3)}
+.tlbdg.wait{background:var(--yel-dim);color:#e09b3a;border:1px solid rgba(200,134,10,.3)}
+.tlfc-body{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--b1)}
+.tlfc-st{padding:8px 6px;text-align:center;border-right:1px solid var(--b1)}
+.tlfc-st:last-child{border-right:none}
+.tlfc-sv{font-family:Georgia,serif;font-size:15px;line-height:1}
+.tlfc-sv.rush{color:#ff6b3d}.tlfc-sv.cut{color:#5dba7d}.tlfc-sv.n{color:var(--ink)}.tlfc-sv.a{color:var(--acc)}.tlfc-sv.b{color:#6aabdd}
+.tlfc-sl{font-size:8px;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-top:3px;line-height:1.3}
+.tlfc-dec{padding:8px 14px;border-top:1px solid var(--b1);font-size:11px;line-height:1.6}
+.tlfc-dec.rush{color:#ff6b3d;background:rgba(212,74,18,.04)}.tlfc-dec.cut{color:#5dba7d;background:rgba(58,138,85,.04)}
+.tlfc-dec.wait{color:#e09b3a;background:rgba(200,134,10,.04)}.tlfc-dec.now{color:var(--ink2)}
+
+/* PANEL ROLE CARDS */
+.panel-role-card{background:var(--surf);border:1px solid var(--b2);border-radius:10px;overflow:hidden;margin-bottom:8px}
+.panel-role-card.warn{border-color:rgba(212,74,18,.35)}.panel-role-card.ok-card{border-color:rgba(58,138,85,.2)}
+.prc-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--b1);background:var(--surf2)}
+.prc-hdr-left{display:flex;align-items:center;gap:8px}
+.prc-role-icon{font-size:16px}
+.prc-role-name{font-size:13px;font-weight:600}
+.prc-rate{font-size:10px;color:var(--ink3)}
+.prc-hdr-right{display:flex;align-items:center;gap:10px}
+.prc-count{font-family:Georgia,serif;font-size:22px;line-height:1}
+.prc-count.ok{color:#5dba7d}.prc-count.warn{color:#ff6b3d}
+.prc-btns{display:flex;gap:4px}
+.prc-btn{width:32px;height:32px;border-radius:6px;border:1px solid var(--b2);background:var(--surf3);color:var(--ink2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;-webkit-tap-highlight-color:transparent;transition:background .15s}
+.prc-btn:active{background:var(--b2)}
+.prc-costs{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--b1)}
+.prc-cost-item{padding:8px 12px;text-align:center;border-right:1px solid var(--b1)}
+.prc-cost-item:last-child{border-right:none}
+.prc-cost-val{font-size:13px;font-weight:500;color:var(--ink2)}
+.prc-cost-val.red{color:#ff6b3d}
+.prc-cost-lbl{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.prc-alert{padding:8px 14px;font-size:11px;border-bottom:1px solid var(--b1)}
+.prc-alert.ok{color:#5dba7d;background:rgba(58,138,85,.06)}
+.prc-alert.warn{color:#ff6b3d;background:rgba(212,74,18,.06)}
+.prc-alert.info{color:var(--ink3)}
+.prc-emp-section{border-top:1px solid var(--b1)}
+.prc-emp-hdr{padding:7px 14px;font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.1em;background:rgba(255,255,255,.02);border-bottom:1px solid var(--b1)}
+.prc-emp-row{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--b1);gap:10px}
+.prc-emp-row:last-child{border-bottom:none}
+.prc-emp-info{flex:1}
+.prc-emp-name{font-size:13px;font-weight:500}
+.prc-emp-level-lbl{font-size:10px;color:var(--ink3);margin-top:2px}
+.support-level-block{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:84px}
+.support-dots{display:flex;gap:3px;cursor:pointer;filter:blur(4px);transition:filter .3s}
+.support-dots.revealed{filter:blur(0)}
+.support-dot{width:10px;height:10px;border-radius:50%;transition:background .2s}
+.support-dot.filled{background:var(--gold)}
+.support-dot.empty{background:var(--b2)}
+.support-lbl{font-size:9px;color:var(--ink3);text-align:center;filter:blur(3px);transition:filter .3s;line-height:1.3;max-width:80px}
+.support-lbl.revealed{filter:blur(0)}
+.prc-emp-override-btn{font-size:9px;padding:3px 8px;border-radius:8px;border:1px solid rgba(106,171,221,.3);background:rgba(106,171,221,.07);color:#6aabdd;cursor:pointer;margin-top:4px;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.prc-emp-override-btn.active-ovr{background:rgba(106,171,221,.2);border-color:#6aabdd}
+.prc-emp-hrs{text-align:right;min-width:68px}
+.prc-emp-hrs-today{font-family:monospace;font-size:13px;font-weight:500}
+.prc-emp-hrs-lbl{font-size:9px;color:var(--ink3)}
+.prc-emp-hrs-week{font-size:11px;color:var(--ink2);margin-top:3px}
+.prc-emp-hrs-week-lbl{font-size:9px;color:var(--ink3)}
+.prc-emp-ot{font-size:9px;font-weight:600;margin-top:3px}
+.prc-emp-ot.warn{color:#e09b3a}.prc-emp-ot.crit{color:#ff6b3d}
+
+/* WHATSAPP */
+.msgbox{background:var(--surf);border:1px solid rgba(58,138,85,.3);border-radius:9px;overflow:hidden}
+.msghdr{background:rgba(58,138,85,.1);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--b1)}
+.msghdr-t{font-size:10px;font-weight:600;color:#5dba7d;text-transform:uppercase;letter-spacing:.1em}
+.msgcopy{font-size:11px;font-weight:500;color:#5dba7d;background:rgba(58,138,85,.15);border:1px solid rgba(58,138,85,.25);border-radius:5px;padding:5px 12px;cursor:pointer;font-family:'DM Sans',sans-serif}
+.msgtxt{padding:14px;font-size:10.5px;line-height:1.8;white-space:pre-wrap;color:var(--ink2);max-height:200px;overflow-y:auto;font-family:monospace}
+
+/* TAB BAR */
+.tabbar{flex-shrink:0;display:flex;border-top:1px solid var(--b1);background:rgba(10,9,8,.96);backdrop-filter:blur(20px)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 0 16px;cursor:pointer;transition:all .2s;border:none;background:transparent;-webkit-tap-highlight-color:transparent}
+.tab-icon{font-size:20px;margin-bottom:3px;transition:transform .2s}
+.tab-lbl{font-size:10px;font-weight:500;font-family:'DM Sans',sans-serif;letter-spacing:.04em}
+.tab.active .tab-lbl{color:var(--acc)}.tab.inactive .tab-lbl{color:var(--ink3)}
+.tab.active .tab-icon{transform:scale(1.1)}
+.tab.reg{background:rgba(212,74,18,.08);border-top:2px solid var(--acc)}
+.tab.reg .tab-lbl{color:var(--acc)}
+
+/* MODALS */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:100;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .2s}
+.overlay.show{opacity:1;pointer-events:all}
+.modal{background:var(--surf2);width:100%;border-radius:14px 14px 0 0;border-top:1px solid var(--b2);padding:6px 16px 34px;transform:translateY(100%);transition:transform .28s ease;max-height:90vh;overflow-y:auto}
+.overlay.show .modal{transform:translateY(0)}
+.mhnd{width:34px;height:3px;background:var(--b2);border-radius:2px;margin:10px auto 14px}
+.mtit{font-family:Georgia,serif;font-size:20px;color:var(--ink);margin-bottom:5px}
+.msub{font-size:12px;color:var(--ink3);margin-bottom:16px;line-height:1.5}
+.mopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.mopt{background:var(--surf);border:1.5px solid var(--b2);border-radius:9px;padding:13px 12px;cursor:pointer;transition:all .15s}
+.mopt.sel{border-color:var(--acc);background:rgba(212,74,18,.08)}
+.mopt:active{opacity:.7}
+.mopt-i{font-size:20px;margin-bottom:5px}.mopt-l{font-size:12px;font-weight:500;color:var(--ink)}.mopt-s{font-size:10px;color:var(--ink3);margin-top:2px}
+.minp{width:100%;background:var(--surf);border:1px solid var(--b2);border-radius:7px;padding:10px 12px;color:var(--ink);font-size:14px;font-family:'DM Sans',sans-serif;margin-bottom:12px}
+.mact{width:100%;background:var(--acc);color:white;border:none;border-radius:9px;padding:14px;font-size:14px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;display:block}
+.mact:active{background:#b83d0a}
+.mact.sec-btn{background:var(--surf3);color:var(--ink2);border:1px solid var(--b2);margin-top:8px}
+.fb-opts{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.fb-opt{background:var(--surf);border:1.5px solid var(--b2);border-radius:8px;padding:11px 14px;cursor:pointer;font-size:12px;color:var(--ink2);transition:all .15s;display:flex;align-items:center;gap:8px}
+.fb-opt.sel{border-color:var(--green);background:rgba(58,138,85,.08);color:#5dba7d}
+.fb-opt:active{opacity:.7}
+.ovr-opts{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.ovr-opt{background:var(--surf);border:1.5px solid var(--b2);border-radius:8px;padding:11px 14px;cursor:pointer;font-size:12px;color:var(--ink2);transition:all .15s}
+.ovr-opt.sel{border-color:#6aabdd;background:rgba(106,171,221,.1);color:#6aabdd}
+.ovr-opt:active{opacity:.7}
+
+.toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#3a8a55;color:white;padding:10px 20px;border-radius:20px;font-size:12px;font-weight:500;z-index:999;font-family:'DM Sans',sans-serif;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
+.toast.show{opacity:1}
+.toast.info{background:#1a3a5c}
+.toast.warn{background:#5c3a1a}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="topbar">
+  <div>
+    <div class="logo">Shift<em>Sense</em></div>
+    <div class="logo-sub">Kan Sushi · Miami</div>
+  </div>
+  <div class="clk" onclick="openTimePicker()" title="Toca para cambiar hora">
+    <div class="clk-t" id="clk">--:-- --<span class="clk-live">LIVE</span></div>
+    <div class="clk-d" id="clkd">---</div>
+  </div>
+</div>
+
+<div class="status-bar" id="status-bar">
+  <div class="ddot ok" id="ddot"></div>
+  <span id="status-txt">Iniciando...</span>
+  <span id="weather-badge" style="display:inline-flex;margin-left:auto;font-size:9px;color:var(--ink3);align-items:center;gap:3px;letter-spacing:.03em;white-space:nowrap">🌡️ --°F</span>
+  <span id="sim-badge" onclick="openSimModal()" style="display:none;cursor:pointer;font-size:9px;font-weight:600;padding:2px 8px;border-radius:8px;background:rgba(106,171,221,.15);color:#6aabdd;border:1px solid rgba(106,171,221,.3);margin-left:8px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap">Simulación</span>
+</div>
+
+<div class="ctx-bar">
+  <div class="ctx-tags" id="ctx-tags"><span class="ctx-t">✓ Todo normal</span></div>
+  <span class="ctx-edit" onclick="openCtx()">⚡ Ajustes</span>
+</div>
+
+<div class="views">
+
+<!-- MANAGER VIEW -->
+<div class="view visible" id="vm">
+  <div id="mgr-content"></div>
+</div>
+
+<!-- PANEL VIEW -->
+<div class="view hidden" id="vf">
+  <div id="panel-content"></div>
+</div>
+
+</div><!-- /views -->
+
+<div class="tabbar">
+  <button class="tab active" id="tab-m" onclick="setMode('m')"><div class="tab-icon">🎯</div><div class="tab-lbl">Manager</div></button>
+  <button class="tab inactive" id="tab-f" onclick="setMode('f')"><div class="tab-icon">📊</div><div class="tab-lbl">Panel</div></button>
+  <button class="tab reg" onclick="openFeedback()"><div class="tab-icon">📋</div><div class="tab-lbl">Registrar</div></button>
+</div>
+
+</div><!-- /app -->
+
+<!-- CONTEXT MODAL -->
+<div class="overlay" id="ctx-ov" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <div class="mhnd"></div>
+    <div class="mtit">Factores operacionales</div>
+    <div class="msub">Informa al sistema condiciones fuera del POS.</div>
+    <div class="mopts">
+      <div class="mopt" onclick="togCtx(this,'r')"><div class="mopt-i">📅</div><div class="mopt-l">Reserva o evento</div><div class="mopt-s">No registrado en POS</div></div>
+      <div class="mopt" onclick="togCtx(this,'a')"><div class="mopt-i">👤</div><div class="mopt-l">Personal ausente</div><div class="mopt-s">No llegó alguien</div></div>
+      <div class="mopt" onclick="togCtx(this,'c')"><div class="mopt-i">🍱</div><div class="mopt-l">Cocina limitada</div><div class="mopt-s">Ingrediente o equipo</div></div>
+      <div class="mopt" onclick="togCtx(this,'d')"><div class="mopt-i">🚗</div><div class="mopt-l">Delivery pausado</div><div class="mopt-s">Uber/DoorDash off</div></div>
+      <div class="mopt" onclick="togCtx(this,'t')"><div class="mopt-i">⚠️</div><div class="mopt-l">Equipo lento hoy</div><div class="mopt-s">Staff bajo rendimiento</div></div>
+      <div class="mopt" onclick="togCtx(this,'e')"><div class="mopt-i">🎉</div><div class="mopt-l">Evento especial</div><div class="mopt-s">Grupo o cumpleaños</div></div>
+      <div class="mopt" onclick="togCtx(this,'v')"><div class="mopt-i">👑</div><div class="mopt-l">Party VIP</div><div class="mopt-s">Mesa importante</div></div>
+      <div class="mopt" onclick="togCtx(this,'s')"><div class="mopt-i">📦</div><div class="mopt-l">Saturación delivery</div><div class="mopt-s">Delivery muy alto</div></div>
+    </div>
+    <div id="r-field" style="display:none"><input class="minp" type="number" placeholder="¿Cuántas personas en la reserva?"></div>
+    <button class="mact" onclick="applyCtx()">Actualizar sistema</button>
+  </div>
+</div>
+
+<!-- FEEDBACK MODAL -->
+<div class="overlay" id="fb-ov" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <div class="mhnd"></div>
+    <div class="mtit">Registrar resultado</div>
+    <div class="msub">¿Algo afectó la operación en este turno?</div>
+    <div class="fb-opts">
+      <div class="fb-opt" onclick="selFb(this)"><span>🔴</span> Staff insuficiente en algún momento</div>
+      <div class="fb-opt" onclick="selFb(this)"><span>✅</span> Staff correcto durante todo el turno</div>
+      <div class="fb-opt" onclick="selFb(this)"><span>🍳</span> Cocina saturada</div>
+      <div class="fb-opt" onclick="selFb(this)"><span>🚗</span> Delivery impactó operación</div>
+      <div class="fb-opt" onclick="selFb(this)"><span>📉</span> Forecast conservador — fue más tranquilo</div>
+      <div class="fb-opt" onclick="selFb(this)"><span>🎯</span> Forecast acertado</div>
+      <div class="fb-opt" onclick="selFb(this)"><span>⚡</span> Rush inesperado</div>
+      <div class="fb-opt" onclick="selFb(this)"><span>🐢</span> Equipo lento hoy</div>
+    </div>
+    <button class="mact" onclick="saveFb()">Guardar</button>
+    <button class="mact sec-btn" onclick="document.getElementById('fb-ov').classList.remove('show')">Omitir</button>
+  </div>
+</div>
+
+<!-- OVERRIDE MODAL -->
+<div class="overlay" id="ovr-ov" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <div class="mhnd"></div>
+    <div class="mtit">Override temporal</div>
+    <div class="msub" id="ovr-sub">Solo este turno — no modifica el perfil del empleado.</div>
+    <div class="ovr-opts">
+      <div class="ovr-opt" onclick="selOvr(this,'priority')">⚡ Prioridad mantener esta noche</div>
+      <div class="ovr-opt" onclick="selOvr(this,'rush')">🔥 Liderando el rush ahora</div>
+      <div class="ovr-opt" onclick="selOvr(this,'cover')">🔄 Cubriendo otra posición</div>
+      <div class="ovr-opt" onclick="selOvr(this,'nocut')">🛑 No cortar hoy</div>
+      <div class="ovr-opt" onclick="selOvr(this,'none')">✕ Quitar override</div>
+    </div>
+    <button class="mact" onclick="applyOvr()">Confirmar</button>
+  </div>
+</div>
+
+<!-- TIME PICKER MODAL -->
+<div class="overlay" id="tp-ov" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <div class="mhnd"></div>
+    <div class="mtit">Simular hora del turno</div>
+    <div class="msub">Selecciona cualquier hora para ver cómo reacciona el sistema.</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px" id="hour-grid"></div>
+    <button class="mact sec-btn" onclick="resetToLive()">🔴 Volver a tiempo real</button>
+    <button class="mact sec-btn" style="margin-top:6px" onclick="document.getElementById('tp-ov').classList.remove('show')">Cancelar</button>
+  </div>
+</div>
+
+<div class="toast" id="tst"></div>
+
+<!-- SIM MODAL -->
+<div class="overlay" id="sim-ov" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal" style="max-height:92vh;overflow-y:auto">
+    <div class="mhnd"></div>
+    <div class="mtit">Estado Operativo</div>
+    <div class="msub">Prueba situaciones del turno para ver cómo cambia la recomendación.</div>
+
+    <!-- State buttons -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px" id="sim-state-btns">
+      <div class="mopt sel" id="sb-normal"   onclick="simSetState(this,'normal')">  <div class="mopt-i">🟢</div><div class="mopt-l">Operación normal</div><div class="mopt-s">Todo luce estable</div></div>
+      <div class="mopt"     id="sb-manual"   onclick="simSetState(this,'manual')">  <div class="mopt-i">👤</div><div class="mopt-l">Decisión manual</div><div class="mopt-s">Manager interviene</div></div>
+      <div class="mopt"     id="sb-pos"      onclick="simSetState(this,'pos')">     <div class="mopt-i">📡</div><div class="mopt-l">POS conectado</div><div class="mopt-s">Datos en vivo</div></div>
+      <div class="mopt"     id="sb-clima"    onclick="simSetState(this,'clima')">   <div class="mopt-i">🌧️</div><div class="mopt-l">Clima: bajo</div><div class="mopt-s">Lluvia afectando</div></div>
+      <div class="mopt"     id="sb-evento"   onclick="simSetState(this,'evento')">  <div class="mopt-i">🎉</div><div class="mopt-l">Evento externo</div><div class="mopt-s">No registrado en POS</div></div>
+      <div class="mopt"     id="sb-degraded" onclick="simSetState(this,'degraded')"><div class="mopt-i">⚠️</div><div class="mopt-l">POS sin datos</div><div class="mopt-s">Modo degradado</div></div>
+    </div>
+
+    <!-- Sliders -->
+    <div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--ink3);margin-bottom:6px">
+        <span>Saturación cocina</span><span id="sl-kitchen-val" style="color:var(--acc);font-weight:600">38%</span>
+      </div>
+      <input type="range" id="sl-kitchen" min="0" max="100" value="38"
+        style="width:100%;accent-color:var(--acc);cursor:pointer;margin-bottom:14px"
+        oninput="simSlider('kitchen',this.value)">
+
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--ink3);margin-bottom:6px">
+        <span>Diferencia venta real vs. pronóstico</span><span id="sl-sales-val" style="color:var(--acc);font-weight:600">6%</span>
+      </div>
+      <input type="range" id="sl-sales" min="-40" max="40" value="6"
+        style="width:100%;accent-color:var(--acc);cursor:pointer">
+    </div>
+
+    <!-- Transition log -->
+    <div style="background:var(--surf);border:1px solid var(--b2);border-radius:8px;padding:10px 14px;margin-bottom:14px;min-height:52px;max-height:110px;overflow-y:auto">
+      <div style="font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px">Log de transiciones</div>
+      <div id="sim-log" style="font-size:10.5px;color:var(--ink3);font-family:'DM Mono',monospace;line-height:1.7">Sin transiciones registradas todavía.</div>
+    </div>
+
+    <!-- Action buttons -->
+    <button class="mact" onclick="simAction('demo')">Iniciar turno demo</button>
+    <button class="mact sec-btn" style="margin-top:8px" onclick="simAction('pause')">Pausar turno demo</button>
+    <button class="mact" style="margin-top:8px;background:rgba(212,74,18,.85)" onclick="simAction('presion')">Probar turno con presión alta</button>
+    <button class="mact sec-btn" style="margin-top:8px" onclick="simAction('normal')">Volver a normal</button>
+    <button class="mact" style="margin-top:12px;background:rgba(42,92,138,.8)" onclick="openSimReport();document.getElementById('sim-ov').classList.remove('show')">📊 Ver reporte de simulación semanal</button>
+  </div>
+</div>
+
+<div class="toast" id="tst2" style="display:none"></div>
+
+<script>
+// ═══════════════════════════════════════
+// HISTORICAL DATA — hourly by day
+// ═══════════════════════════════════════
+const LK={
+  "Viernes|11":{v:420,c:10},"Viernes|12":{v:980,c:24},"Viernes|13":{v:1240,c:30},"Viernes|14":{v:1180,c:28},"Viernes|15":{v:980,c:23},"Viernes|16":{v:1150,c:28},
+  "Viernes|17":{v:885,c:21},"Viernes|18":{v:1531,c:37},"Viernes|19":{v:2224,c:53},"Viernes|20":{v:2597,c:62},"Viernes|21":{v:2336,c:56},"Viernes|22":{v:2041,c:49},"Viernes|23":{v:907,c:22},
+  "Lunes|11":{v:310,c:7},"Lunes|12":{v:620,c:15},"Lunes|13":{v:780,c:19},"Lunes|14":{v:710,c:17},"Lunes|15":{v:560,c:13},"Lunes|16":{v:490,c:12},
+  "Lunes|17":{v:456,c:11},"Lunes|18":{v:890,c:21},"Lunes|19":{v:1514,c:36},"Lunes|20":{v:1707,c:41},"Lunes|21":{v:1192,c:29},"Lunes|22":{v:668,c:16},
+  "Martes|11":{v:290,c:7},"Martes|12":{v:640,c:15},"Martes|13":{v:810,c:19},"Martes|14":{v:740,c:18},"Martes|15":{v:580,c:14},"Martes|16":{v:510,c:12},
+  "Martes|17":{v:524,c:13},"Martes|18":{v:1092,c:26},"Martes|19":{v:1666,c:40},"Martes|20":{v:1610,c:39},"Martes|21":{v:1046,c:25},"Martes|22":{v:695,c:17},
+  "Miércoles|11":{v:340,c:8},"Miércoles|12":{v:690,c:17},"Miércoles|13":{v:850,c:20},"Miércoles|14":{v:780,c:19},"Miércoles|15":{v:620,c:15},"Miércoles|16":{v:680,c:16},
+  "Miércoles|17":{v:710,c:17},"Miércoles|18":{v:1112,c:27},"Miércoles|19":{v:1668,c:40},"Miércoles|20":{v:1668,c:40},"Miércoles|21":{v:1473,c:35},"Miércoles|22":{v:680,c:16},
+  "Jueves|11":{v:380,c:9},"Jueves|12":{v:750,c:18},"Jueves|13":{v:920,c:22},"Jueves|14":{v:860,c:21},"Jueves|15":{v:680,c:16},"Jueves|16":{v:590,c:14},
+  "Jueves|17":{v:541,c:13},"Jueves|18":{v:1288,c:31},"Jueves|19":{v:1746,c:42},"Jueves|20":{v:2039,c:49},"Jueves|21":{v:1497,c:36},"Jueves|22":{v:766,c:18},
+  "Sábado|11":{v:560,c:13},"Sábado|12":{v:1180,c:28},"Sábado|13":{v:1520,c:36},"Sábado|14":{v:1460,c:35},"Sábado|15":{v:1210,c:29},"Sábado|16":{v:1420,c:34},
+  "Sábado|17":{v:1083,c:26},"Sábado|18":{v:2095,c:50},"Sábado|19":{v:2878,c:69},"Sábado|20":{v:3244,c:78},"Sábado|21":{v:2739,c:66},"Sábado|22":{v:2336,c:56},"Sábado|23":{v:1122,c:27},
+  "Domingo|11":{v:480,c:11},"Domingo|12":{v:960,c:23},"Domingo|13":{v:1320,c:32},"Domingo|14":{v:1280,c:31},"Domingo|15":{v:1050,c:25},"Domingo|16":{v:920,c:22},
+  "Domingo|17":{v:617,c:15},"Domingo|18":{v:1629,c:39},"Domingo|19":{v:2153,c:52},"Domingo|20":{v:2451,c:59},"Domingo|21":{v:1705,c:41}
+};
+
+const RATES={mesero:10.99,runner:15,bartender:15,sushi:18,caliente:17,dishwasher:13};
+const ROLE_ORDER=['mesero','runner','bartender','sushi','caliente','dishwasher'];
+const ROLE_ICONS={mesero:'🍽️',runner:'🏃',bartender:'🍸',sushi:'🍣',caliente:'🔥',dishwasher:'🫧'};
+const ROLE_LABELS={mesero:'Meseros',runner:'Runners',bartender:'Bartender',sushi:'Sushi Cook',caliente:'Línea Caliente',dishwasher:'Dishwasher'};
+const DAYS_ES=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const PERSONS=28;
+
+// Closing hours: Fri/Sat = 24 (midnight), else 23
+function closeHour(dayName){ return (dayName==='Viernes'||dayName==='Sábado')?24:23; }
+function openHour(){ return 11; }
+function staffArrival(){ return 9; }
+
+const SUPPORT_LABELS=['','Necesita soporte constante','Opera con supervisión','Confiable en operación normal','Confiable en rush','Opera con mínimo soporte en alta demanda'];
+
+const EMPLOYEES=[
+  {id:'m1',name:'María García',role:'mesero',supportLevel:5,hoursToday:5.5,hoursWeek:28.5,override:null},
+  {id:'m2',name:'Carlos López',role:'mesero',supportLevel:2,hoursToday:6.5,hoursWeek:34.0,override:null},
+  {id:'m3',name:'Ana Torres',role:'mesero',supportLevel:4,hoursToday:4.0,hoursWeek:22.0,override:null},
+  {id:'r1',name:'Luis Mendoza',role:'runner',supportLevel:4,hoursToday:5.0,hoursWeek:30.0,override:null},
+  {id:'r2',name:'Sofia Ruiz',role:'runner',supportLevel:3,hoursToday:5.0,hoursWeek:38.5,override:null},
+  {id:'b1',name:'Diego Herrera',role:'bartender',supportLevel:5,hoursToday:5.5,hoursWeek:25.0,override:null},
+  {id:'s1',name:'Kenji Tanaka',role:'sushi',supportLevel:5,hoursToday:5.0,hoursWeek:32.0,override:null},
+  {id:'s2',name:'Roberto Kim',role:'sushi',supportLevel:3,hoursToday:5.0,hoursWeek:39.0,override:null},
+  {id:'c1',name:'Marco Jiménez',role:'caliente',supportLevel:4,hoursToday:5.5,hoursWeek:31.0,override:null},
+  {id:'d1',name:'Pedro Álvarez',role:'dishwasher',supportLevel:3,hoursToday:4.0,hoursWeek:36.5,override:null},
+  {id:'d2',name:'Juan Castillo',role:'dishwasher',supportLevel:4,hoursToday:4.0,hoursWeek:20.0,override:null},
+];
+
+let sc={mesero:3,runner:2,bartender:1,sushi:2,caliente:1,dishwasher:2};
+let weatherData={temp:null,label:'',emoji:'',code:null};
+let actCtx=new Set();
+let mode='m';
+let confTimer=null;
+let currentOvrEmpId=null;
+let currentOvrSel=null;
+
+// ── REAL TIME ENGINE ──
+let simHour=null; // null = live mode
+let simDay=null;
+
+function getLiveTime(){
+  const n=new Date();
+  const dow=n.getDay(); // 0=Sun
+  const dayIdx=dow===0?6:dow-1; // Mon=0..Sun=6
+  return { hour:n.getHours(), min:n.getMinutes(), dayName:DAYS_ES[dayIdx], dayIdx };
+}
+
+function getCurrentTime(){
+  if(simHour!==null){
+    return { hour:simHour, min:0, dayName:simDay, dayIdx:DAYS_ES.indexOf(simDay) };
+  }
+  return getLiveTime();
+}
+
+function isLive(){ return simHour===null; }
+
+// ── SCHEDULE STATE ──
+// returns: 'prep'(9-10), 'open'(11-close), 'closed'(else), 'overnight'(late night)
+function getScheduleState(hour, dayName){
+  const cl=closeHour(dayName);
+  if(hour>=staffArrival()&&hour<openHour()) return 'prep';
+  if(hour>=openHour()&&hour<cl) return 'open';
+  // handle midnight rollover for Fri/Sat
+  if((dayName==='Viernes'||dayName==='Sábado')&&hour===23) return 'open'; // still open
+  if(hour>=cl||hour<staffArrival()) return 'closed';
+  return 'closed';
+}
+
+// ── HELPERS ──
+function conc(d,h){const a=LK[d+'|'+h],p=LK[d+'|'+(h-1)];if(!a)return 0;return Math.round(a.c)+Math.round((p?p.c:0)*.5)}
+function adj(d,h){const a=LK[d+'|'+h];return a?a.v:0}
+function sig(d,h){const a=LK[d+'|'+h],p=LK[d+'|'+(h-1)];if(!a||!p)return 'wait';if(a.v>=p.v*1.10)return 'rush';if(a.v<p.v*.85)return 'cut';return 'wait'}
+function svr(c){return Math.max(1,Math.ceil(c/PERSONS))}
+function totalCost(){return Object.keys(sc).reduce((a,r)=>a+sc[r]*RATES[r],0)}
+function opt(id,c){
+  if(id==='mesero')return Math.max(1,Math.ceil(c/PERSONS));
+  if(id==='runner')return Math.max(1,Math.ceil(c/40));
+  if(id==='sushi')return c>70?3:c>35?2:1;
+  if(id==='caliente')return c>55?2:1;
+  if(id==='bartender')return c>60?2:1;
+  return 1;
+}
+function otStatus(emp){const p=emp.hoursWeek+2;if(emp.hoursWeek>=40||p>=40)return 'crit';if(emp.hoursWeek>=35)return 'warn';return 'ok';}
+function otLabel(emp){const p=emp.hoursWeek+2;if(emp.hoursWeek>=40)return 'En overtime';if(p>=40)return 'Llegará a OT si continúa';if(emp.hoursWeek>=35)return emp.hoursWeek.toFixed(1)+'h — monitorear';return null;}
+
+// ── CLOCK ──
+function updateClock(){
+  const {hour,min,dayName}=getCurrentTime();
+  const h12=hour%12||12;
+  const ampm=hour>=12?'PM':'AM';
+  const live=isLive();
+  document.getElementById('clk').innerHTML=
+    h12+':'+(min<10?'0':'')+min+' '+ampm+
+    (live?'<span class="clk-live">LIVE</span>':'<span class="clk-live" style="background:rgba(106,171,221,.2);color:#6aabdd;border-color:rgba(106,171,221,.3)">SIM</span>');
+  document.getElementById('clkd').textContent=dayName.toUpperCase();
+}
+
+// ── MAIN RENDER LOOP ──
+function renderAll(){
+  updateClock();
+  const {hour,min,dayName}=getCurrentTime();
+  // When sim is active and hour is set, force 'open' state so data shows
+  const rawState=getScheduleState(hour,dayName);
+  const state=(simHour!==null&&rawState==='closed')?'open':rawState;
+  // Update status bar
+  updateStatusBar(state,dayName,hour);
+  // Render appropriate content
+  if(mode==='m') renderManager(state,dayName,hour,min);
+  if(mode==='f') renderPanel(state,dayName,hour,min);
+}
+
+function updateStatusBar(state,dayName,hour){
+  const dot=document.getElementById('ddot');
+  const txt=document.getElementById('status-txt');
+  if(state==='open'){
+    dot.className='ddot ok';
+    txt.textContent='POS conectado · actualizado hace '+(Math.floor(Math.random()*4)+1)+' min';
+  } else if(state==='prep'){
+    dot.className='ddot warn';
+    txt.textContent='Pre-turno · Comensales entran a las 11:00am';
+  } else {
+    dot.className='ddot off';
+    txt.textContent='Restaurante cerrado · Sistema en modo reposo';
+  }
+}
+
+// ═══════════════════════════════════
+// MANAGER VIEW RENDERER
+// ═══════════════════════════════════
+function renderManager(state,dayName,hour,min){
+  const c=document.getElementById('mgr-content');
+  if(state==='closed'){ c.innerHTML=buildClosedScreen(dayName,hour); return; }
+  if(state==='prep'){  c.innerHTML=buildPrepScreen(dayName,hour);   return; }
+  // OPEN — build active manager view
+  c.innerHTML='';
+  // Semaphore signal
+  const s=getEffectiveSig(dayName,hour);
+  c.appendChild(buildActionCard(s,dayName,hour));
+  // Efficiency card — only during open hours
+  const effCard=buildEfficiencyCard(dayName,hour);
+  if(effCard) c.appendChild(effCard);
+  // OT alerts
+  const otSection=buildOTAlerts();
+  if(otSection) c.appendChild(otSection);
+  // 2h timeline
+  c.appendChild(buildSection('Ahora · Próxima hora', buildTL2(dayName,hour)));
+  // Op suggestions
+  c.appendChild(buildSection(
+    s==='cut'?'Candidatos para salida temprana':'Cobertura operacional',
+    buildOpSuggestions(s,dayName,hour)
+  ));
+}
+
+function getSig(dayName,hour){
+  const a=LK[dayName+'|'+hour],p=LK[dayName+'|'+(hour-1)];
+  if(!a||!p)return 'wait';
+  if(a.v>=p.v*1.10)return 'rush';
+  if(a.v<p.v*.85)return 'cut';
+  return 'wait';
+}
+
+function buildEfficiencyCard(dayName,hour){
+  // Compare current labor % vs historical average for this day+hour
+  const tc=totalCost();
+  const hist=LK[dayName+'|'+hour];
+  if(!hist||hist.v===0) return null;
+  const currentLp=Math.round(tc/hist.v*100);
+  // Build historical average labor% for this time slot across all days
+  const allDays=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+  let total=0,count=0;
+  allDays.forEach(function(d){
+    const h=LK[d+'|'+hour];
+    if(h&&h.v>0){total+=tc/h.v*100;count++;}
+  });
+  if(count===0) return null;
+  const histAvgLp=Math.round(total/count);
+  const diff=histAvgLp-currentLp; // positive = we are BELOW historical = good
+  const diffDollars=Math.round((diff/100)*hist.v); // dollar impact
+  // Only show if meaningful difference (>0.5%)
+  if(Math.abs(diff)<0.5) return null;
+  const isGood=diff>0;
+  const card=document.createElement('div');
+  card.style.cssText='margin:10px 14px 0;border-radius:10px;padding:13px 16px;'
+    +(isGood
+      ?'background:rgba(58,138,85,.08);border:1px solid rgba(58,138,85,.25);'
+      :'background:rgba(200,134,10,.07);border:1px solid rgba(200,134,10,.25);');
+  const topRow=document.createElement('div');
+  topRow.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:8px';
+  const label=document.createElement('div');
+  label.style.cssText='font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;'
+    +(isGood?'color:#3a8a55':'color:#c8860a');
+  label.textContent='Eficiencia operacional del turno';
+  const badge=document.createElement('div');
+  badge.style.cssText='font-size:10px;font-weight:700;padding:3px 10px;border-radius:12px;'
+    +(isGood
+      ?'background:rgba(58,138,85,.2);color:#5dba7d;border:1px solid rgba(58,138,85,.3);'
+      :'background:rgba(200,134,10,.2);color:#e09b3a;border:1px solid rgba(200,134,10,.3);');
+  badge.textContent=isGood?'✓ Por debajo del histórico':'↑ Por encima del histórico';
+  topRow.appendChild(label);topRow.appendChild(badge);
+  // Main metric
+  const metricRow=document.createElement('div');
+  metricRow.style.cssText='display:flex;align-items:baseline;gap:6px;margin-bottom:6px';
+  const mainNum=document.createElement('div');
+  mainNum.style.cssText='font-family:Georgia,serif;font-size:28px;line-height:1;'
+    +(isGood?'color:#5dba7d':'color:#e09b3a');
+  mainNum.textContent=(isGood?'−':'+')+'$'+Math.abs(diffDollars);
+  const mainSub=document.createElement('div');
+  mainSub.style.cssText='font-size:11px;color:var(--ink3);line-height:1.4';
+  mainSub.textContent='vs. costo histórico promedio · para este horario';
+  metricRow.appendChild(mainNum);metricRow.appendChild(mainSub);
+  // Secondary: labor %
+  const secRow=document.createElement('div');
+  secRow.style.cssText='display:flex;gap:16px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)';
+  const lpNow=document.createElement('div');
+  lpNow.innerHTML='<div style="font-size:10px;color:var(--ink3);margin-bottom:2px">Labor % ahora</div>'
+    +'<div style="font-family:monospace;font-size:15px;font-weight:500;'
+    +(currentLp>34?'color:#ff6b3d':currentLp<=28?'color:#5dba7d':'color:#e09b3a')+'">'
+    +currentLp+'%</div>';
+  const lpHist=document.createElement('div');
+  lpHist.innerHTML='<div style="font-size:10px;color:var(--ink3);margin-bottom:2px">Histórico este horario</div>'
+    +'<div style="font-family:monospace;font-size:15px;font-weight:500;color:var(--ink2)">'
+    +histAvgLp+'%</div>';
+  const verdict=document.createElement('div');
+  verdict.style.cssText='flex:1;text-align:right';
+  verdict.innerHTML='<div style="font-size:11px;font-weight:600;line-height:1.5;'
+    +(isGood?'color:#5dba7d':'color:#e09b3a')+'">'
+    +(isGood?'Buen manejo<br>de cobertura hoy':'Hubiera podido<br>ser mejor')+'</div>';
+  secRow.appendChild(lpNow);secRow.appendChild(lpHist);secRow.appendChild(verdict);
+  card.appendChild(topRow);card.appendChild(metricRow);card.appendChild(secRow);
+  return card;
+}
+
+function buildActionCard(s,dayName,hour){
+  const cfg={
+    rush:{dot:'🔴',action:'NO CORTAR',
+      reason:'Rush probable en <strong>~45 min</strong> · Carga proyectada <strong>+22%</strong> · Considera mantener cobertura completa',
+      conf:'Datos confiables',confCls:'ok',risk:'ALTO',riskCls:'low',badge:'🔴 Rush'},
+    cut:{dot:'🟢',action:'CONSIDERA LIBERAR',
+      reason:'Tráfico mostrando tendencia a bajar · Revisa candidatos operacionales sugeridos abajo',
+      conf:'Datos confiables',confCls:'ok',risk:'BAJO',riskCls:'ok',badge:'🟢 Baja'},
+    wait:{dot:'🟡',action:'MONITOREA 30 MIN',
+      reason:'Ventas en rango normal · <strong>Sin señal clara</strong> · Espera antes de tomar acción',
+      conf:'Historial estable',confCls:'med',risk:'MEDIO',riskCls:'med',badge:'🟡 Estable'},
+    degraded:{dot:'⚠️',action:'DATOS LIMITADOS',
+      reason:'POS sin respuesta reciente · <strong>Usa tu criterio operacional</strong> · Sistema en modo de respaldo',
+      conf:'Sin datos POS',confCls:'low',risk:'DESCONOCIDO',riskCls:'low',badge:'⚠️ Limitado'}
+  };
+  const cf=cfg[s]||cfg['wait'];
+  const na=adj(dayName,hour+1),nc=conc(dayName,hour+1),ns=svr(nc);
+  const tc=totalCost();
+  const ps0=adj(dayName,hour)||1800;
+  const ps=(typeof simState!=='undefined'&&simState.salesDiff!==0)
+    ? Math.round(ps0*(1+simState.salesDiff/100)) : ps0;
+  const lp=Math.round(tc/Math.max(ps,1)*100);
+  const div=document.createElement('div');
+  div.className='action-card '+s;
+  div.style.marginTop='14px';
+  div.onclick=function(){toast('💡 Toca el Panel para ajustar staff y ver el impacto en tiempo real','info');};
+  div.innerHTML='<div class="ac-main">'
+    +'<div class="ac-dot '+s+'">'+cf.dot+'</div>'
+    +'<div><div class="ac-action '+s+'">'+cf.action+'</div>'
+    +'<div class="ac-reason">'+cf.reason+'</div></div></div>'
+    +'<div class="ac-next">'
+    +'<div><div class="nhr-lbl">Proyección · próxima hora</div>'
+    +'<div class="nhr-val '+s+'">$'+na.toLocaleString()+'</div>'
+    +'<div class="nhr-sub">~'+nc+' comensales · '+ns+' meseros estimados</div></div>'
+    +'<div class="nhr-badge '+s+'">'+cf.badge+'</div></div>'
+    +'<div class="ac-meta">'
+    +'<div class="ac-meta-item" style="flex:1.2"><div class="ac-meta-val '+cf.confCls+'">'+cf.conf+'</div><div class="ac-meta-lbl">Forecast</div></div>'
+    +'<div class="ac-meta-item" style="flex:.8"><div class="ac-meta-val '+cf.riskCls+'">'+cf.risk+'</div><div class="ac-meta-lbl">Riesgo op.</div></div>'
+    +'<div class="ac-meta-item"><div class="ac-meta-val '+(lp>34?'low':lp<=28?'ok':'med')+'">'+lp+'%</div><div class="ac-meta-lbl">Labor %</div></div>'
+    +'</div>'
+    +'<div class="ac-confirmed" id="ac-confirmed">'
+    +'<div><div class="ac-conf-txt">✅ Decisión registrada</div>'
+    +'<div class="ac-conf-sub">Próx. actualización <span id="next-update">12</span> min</div></div>'
+    +'<div class="ac-conf-timer" id="conf-timer">12:00</div></div>';
+  return div;
+}
+
+function buildOTAlerts(){
+  const atRisk=EMPLOYEES.filter(e=>otStatus(e)!=='ok');
+  if(!atRisk.length) return null;
+  const wrap=document.createElement('div');
+  wrap.className='sec';
+  const lbl=document.createElement('div');lbl.className='sec-lbl';lbl.textContent='Riesgo overtime';
+  wrap.appendChild(lbl);
+  atRisk.forEach(emp=>{
+    const st=otStatus(emp);
+    const d=document.createElement('div');d.className='ot-alert';
+    d.innerHTML='<div class="ot-alert-left"><div class="ot-alert-name">⚠ '+emp.name+' · '+emp.hoursWeek.toFixed(1)+'h semana</div>'
+      +'<div style="font-size:10px;color:var(--ink3);margin-top:2px">'+otLabel(emp)+'</div></div>'
+      +'<div class="ot-badge '+(st==='crit'?'crit':'warn')+'">'+(st==='crit'?'OT CRÍTICO':'OT RIESGO')+'</div>';
+    wrap.appendChild(d);
+  });
+  return wrap;
+}
+
+function buildSection(label,content){
+  const w=document.createElement('div');w.className='sec';
+  const l=document.createElement('div');l.className='sec-lbl';l.textContent=label;
+  w.appendChild(l);w.appendChild(content);
+  return w;
+}
+
+function buildTL2(dayName,hour){
+  const c=document.createElement('div');c.className='tl2';
+  for(let o=0;o<=1;o++){
+    const h=hour+o;
+    const a=adj(dayName,h),cn=conc(dayName,h),sv2=svr(cn);
+    const s=o===0?'now':getEffectiveSig(dayName,h);
+    const bl={rush:'🔴',cut:'🟢',wait:'🟡',now:'📍'};
+    const el=document.createElement('div');el.className='tls '+s;
+    el.innerHTML='<div class="tls-hr">'+(h%12||12)+(h<12?'am':'pm')+'</div>'
+      +'<div class="tls-v '+s+'">$'+(a/1000).toFixed(1)+'K</div>'
+      +'<div class="tls-s">'+sv2+' mes.</div>'
+      +'<span class="tls-b '+s+'">'+(bl[s]||'—')+' '+(s==='now'?'Ahora':s==='rush'?'Rush':s==='cut'?'Baja':'Est.')+'</span>';
+    c.appendChild(el);
+  }
+  return c;
+}
+
+function buildOpSuggestions(signal,dayName,hour){
+  const cn=conc(dayName,hour);
+  const wrap=document.createElement('div');
+  let hasAction=false;
+  ROLE_ORDER.forEach(role=>{
+    const emps=EMPLOYEES.filter(e=>e.role===role);
+    if(!emps.length) return;
+    const needed=opt(role,cn);
+    const active=sc[role]||0;
+    const canCut=active-needed;
+    const action=signal==='cut'&&canCut>0?'cut':active<needed?'short':'ok';
+    if(action==='ok') return;
+    hasAction=true;
+    const sorted=[...emps].sort((a,b)=>{
+      if(a.override&&a.override!=='none') return 1;
+      if(b.override&&b.override!=='none') return -1;
+      if(a.supportLevel!==b.supportLevel) return a.supportLevel-b.supportLevel;
+      return b.hoursToday-a.hoursToday;
+    });
+    const card=document.createElement('div');
+    card.className='op-suggestion '+(action==='cut'?'cut-sug':'keep-sug');
+    const hdr=document.createElement('div');hdr.className='op-sug-hdr';
+    hdr.innerHTML='<div class="op-sug-role">'+ROLE_LABELS[role]+'</div>'
+      +'<div class="op-sug-badge '+(action==='cut'?'cut-b':'keep-b')+'">'
+      +(action==='cut'?'Sugerido liberar '+canCut:'Corto '+(needed-active))+'</div>';
+    card.appendChild(hdr);
+    sorted.forEach((emp,idx)=>{
+      let empAction='neutral';
+      if(action==='cut'){
+        empAction=(emp.override&&emp.override!=='none')?'mantener':(idx<canCut?'candidate':'mantener');
+      } else if(action==='short') empAction='mantener';
+      const row=document.createElement('div');
+      row.className='op-emp-row '+(empAction==='candidate'?'sug-cut':empAction==='mantener'?'sug-keep':'');
+      const left=document.createElement('div');left.className='op-emp-left';
+      const icon=document.createElement('div');icon.className='op-emp-icon';icon.textContent=ROLE_ICONS[role];
+      const info=document.createElement('div');
+      const nm=document.createElement('div');nm.className='op-emp-name';nm.textContent=emp.name;
+      const lv=document.createElement('div');lv.className='op-emp-level';
+      lv.textContent='Nivel '+emp.supportLevel+' · '+SUPPORT_LABELS[emp.supportLevel];
+      info.appendChild(nm);info.appendChild(lv);
+      if(emp.override&&emp.override!=='none'){
+        const ov=document.createElement('div');ov.className='op-emp-override';
+        const ovL={priority:'⚡ Prioridad esta noche',rush:'🔥 Liderando rush',cover:'🔄 Cubriendo posición',nocut:'🛑 No cortar hoy'};
+        ov.textContent=ovL[emp.override]||'';info.appendChild(ov);
+      }
+      left.appendChild(icon);left.appendChild(info);
+      const right=document.createElement('div');right.className='op-emp-right';
+      const hrs=document.createElement('div');hrs.className='op-emp-hrs';hrs.textContent=emp.hoursToday.toFixed(1)+'h hoy';
+      const hrsw=document.createElement('div');hrsw.className='op-emp-hrs-w';hrsw.textContent=emp.hoursWeek.toFixed(1)+'h semana';
+      const act=document.createElement('div');
+      act.className='op-emp-action '+(empAction==='candidate'?'candidate':empAction==='mantener'?'mantener':'neutral');
+      act.textContent=empAction==='candidate'?'Candidato sugerido':empAction==='mantener'?'Mantener':'—';
+      right.appendChild(hrs);right.appendChild(hrsw);
+      const ots=otStatus(emp);
+      if(ots!=='ok'){const ot=document.createElement('div');ot.className='op-emp-ot';ot.textContent='⚠ '+otLabel(emp);right.appendChild(ot);}
+      right.appendChild(act);
+      row.appendChild(left);row.appendChild(right);
+      card.appendChild(row);
+    });
+    wrap.appendChild(card);
+  });
+  if(!hasAction){
+    wrap.innerHTML='<div style="background:rgba(58,138,85,.07);border:1px solid rgba(58,138,85,.2);border-radius:8px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:13px;color:#5dba7d;font-weight:500"><span style="font-size:16px">✅</span> Cobertura correcta — sin ajustes sugeridos</div>';
+  }
+  return wrap;
+}
+
+// ── CLOSED / PREP SCREENS ──
+function buildClosedScreen(dayName,hour){
+  const cl=closeHour(dayName);
+  const isLateNight=hour<staffArrival();
+  const nextDay=isLateNight?dayName:DAYS_ES[(DAYS_ES.indexOf(dayName)+1)%7];
+  return '<div class="status-screen">'
+    +'<div class="status-icon">🌙</div>'
+    +'<div class="status-title">Restaurante cerrado</div>'
+    +'<div class="status-sub">Kan Sushi cerró sus puertas por hoy. El equipo descansa hasta mañana.</div>'
+    +'<div class="status-time-badge">Próx. apertura: '+nextDay+' 11:00am</div>'
+    +'<div class="prep-task"><div class="prep-task-title">Mañana · Pre-turno 9:00am</div>'
+    +'→ Revisar reservas del día\n→ Confirmar inventario cocina\n→ Briefing de equipo 10:30am\n→ Sistema activo a las 11:00am</div>'
+    +'</div>';
+}
+
+function buildPrepScreen(dayName,hour){
+  const minLeft=(openHour()-hour)*60;
+  return '<div class="status-screen">'
+    +'<div class="status-icon">☀️</div>'
+    +'<div class="status-title">Pre-turno · '+dayName+'</div>'
+    +'<div class="status-sub">El equipo está en preparación. Los comensales entran a las <strong>11:00am</strong>.</div>'
+    +'<div class="status-time-badge">⏱ '+minLeft+' min para apertura</div>'
+    +'<div class="prep-task"><div class="prep-task-title">Lista de preparación</div>'
+    +'→ Configurar estaciones FOH\n→ Prep cocina y mise en place\n→ Confirmar staff del turno\n→ Revisar sistema ShiftSense\n→ Briefing 10:30am con el equipo</div>'
+    +'</div>';
+}
+
+// ═══════════════════════════════════
+// FULL PANEL RENDERER
+// ═══════════════════════════════════
+function renderPanel(state,dayName,hour,min){
+  const c=document.getElementById('panel-content');
+  if(state==='closed'){ c.innerHTML=buildClosedScreen(dayName,hour); return; }
+  if(state==='prep'){   c.innerHTML=buildPrepScreen(dayName,hour);   return; }
+  c.innerHTML='';
+  const s=getEffectiveSig(dayName,hour);
+  const tc=totalCost();
+  const ps=adj(dayName,hour)||1800; // fallback to avg dinner revenue
+  // Apply salesDiff from sim if active
+  const psAdj=(typeof simState!=='undefined'&&simState.salesDiff!==0)
+    ? Math.round(ps*(1+simState.salesDiff/100)) : ps;
+  const lp=Math.round(tc/Math.max(psAdj,1)*100);
+  // Risk banner
+  const rbCfg={
+    rush:{status:'🔴 ALTO',action:'No cortar — Rush proyectado en ~45 min',sub:'Considera mantener cobertura completa. Carga proyectada +22%.'},
+    cut:{status:'🟢 BAJO',action:'Tráfico bajando — considera optimizar cobertura',sub:'Revisa candidatos sugeridos para salida temprana.'},
+    wait:{status:'🟡 MEDIO',action:'Tráfico estable — sin acción urgente',sub:'Ventas dentro del rango histórico. Monitorea la próxima hora.'}
+  };
+  const rb=rbCfg[s];
+  const rbDiv=document.createElement('div');rbDiv.className='risk-banner';
+  rbDiv.innerHTML='<div class="rb-top"><div class="rb-title">Riesgo operacional</div>'
+    +'<div class="rb-status">'+rb.status+'</div></div>'
+    +'<div class="rb-action">'+rb.action+'</div>'
+    +'<div class="rb-sub">'+rb.sub+'</div>';
+  c.appendChild(rbDiv);
+  // Labor summary
+  const lsWrap=document.createElement('div');lsWrap.className='sec';
+  const lsLbl=document.createElement('div');lsLbl.className='sec-lbl';lsLbl.textContent='Labor en tiempo real';
+  const lsum=document.createElement('div');lsum.className='lsum';
+  lsum.innerHTML='<div class="lcard"><div class="lnum r">$'+Math.round(tc)+'</div><div class="llbl">Costo labor<br>/hora</div></div>'
+    +'<div class="lcard"><div class="lnum g">$'+(ps).toLocaleString()+'</div><div class="llbl">Venta<br>proyectada</div></div>'
+    +'<div class="lcard"><div class="lnum '+(lp>34?'r':lp<=28?'g':'b')+'">'+lp+'%</div><div class="llbl">Labor %<br>ventas</div></div>';
+  lsWrap.appendChild(lsLbl);lsWrap.appendChild(lsum);
+  c.appendChild(lsWrap);
+  // 4h timeline
+  const tlWrap=document.createElement('div');tlWrap.className='sec';
+  const tlLbl=document.createElement('div');tlLbl.className='sec-lbl';tlLbl.textContent='Línea de tiempo — 4 horas';
+  const tlf=document.createElement('div');tlf.className='tlf';
+  const hbg={now:'now-bg',rush:'rush-bg',cut:'cut-bg',wait:'wait-bg'};
+  const blbl={now:'AHORA',rush:'🔴 RUSH',cut:'🟢 CORTAR',wait:'🟡 ESTABLE'};
+  for(let o=0;o<=3;o++){
+    const h=hour+o;
+    if(!LK[dayName+'|'+h]&&o>0) continue;
+    const a=adj(dayName,h),cn=conc(dayName,h),sv2=svr(cn);
+    const sv=o===0?'now':getEffectiveSig(dayName,h);
+    const lph=a>0?Math.round(tc/a*100):0;
+    const lib=Math.max(0,(sc.mesero||0)-sv2);
+    let dec='';
+    if(o===0)dec='Hora actual · ~'+cn+'p · '+sv2+' mesero'+(sv2!==1?'s':'')+' estimados';
+    else if(sv==='rush')dec='⬆️ Tráfico en alza — considera mantener cobertura. '+sv2+' meseros. Labor: '+lph+'%';
+    else if(sv==='cut')dec='⬇️ Tráfico bajando — considera liberar '+lib+' mesero'+(lib!==1?'s':'')+'. Labor proyectada: '+lph+'%';
+    else dec='➡️ Tráfico estable — '+sv2+' meseros estimados. Labor: '+lph+'%';
+    const card=document.createElement('div');card.className='tlfc '+sv;
+    card.innerHTML='<div class="tlfc-hdr '+hbg[sv]+'">'
+      +'<div class="tlfc-hr">'+h+':00h'+(o>0?'<span>+'+o+'h</span>':'')+'</div>'
+      +'<span class="tlbdg '+sv+'">'+blbl[sv]+'</span></div>'
+      +'<div class="tlfc-body">'
+      +'<div class="tlfc-st"><div class="tlfc-sv '+(o===0?'a':sv==='rush'?'rush':sv==='cut'?'cut':'n')+'">$'+(a/1000).toFixed(1)+'K</div><div class="tlfc-sl">'+(o===0?'Proy.':'Histor.')+'</div></div>'
+      +'<div class="tlfc-st"><div class="tlfc-sv b">'+cn+'p</div><div class="tlfc-sl">Comensal.</div></div>'
+      +'<div class="tlfc-st"><div class="tlfc-sv '+(sv==='rush'?'rush':sv==='cut'?'cut':'n')+'">'+sv2+'</div><div class="tlfc-sl">Meseros</div></div>'
+      +'<div class="tlfc-st"><div class="tlfc-sv '+(lph>34?'rush':lph<=28?'cut':'n')+'">'+lph+'%</div><div class="tlfc-sl">Labor %</div></div>'
+      +'</div><div class="tlfc-dec '+sv+'">'+dec+'</div>';
+    tlf.appendChild(card);
+  }
+  tlWrap.appendChild(tlLbl);tlWrap.appendChild(tlf);
+  c.appendChild(tlWrap);
+  // Role cards
+  const rolesWrap=document.createElement('div');rolesWrap.className='sec';
+  const rolesLbl=document.createElement('div');rolesLbl.className='sec-lbl';rolesLbl.textContent='Equipo activo por rol';
+  rolesWrap.appendChild(rolesLbl);
+  buildPanelRoleCards(rolesWrap,dayName,hour);
+  c.appendChild(rolesWrap);
+  // WhatsApp
+  const waWrap=document.createElement('div');waWrap.className='sec';
+  const waLbl=document.createElement('div');waLbl.className='sec-lbl';waLbl.textContent='Mensaje WhatsApp';
+  const msgbox=buildMsgBox(tc,lp,dayName,hour);
+  waWrap.appendChild(waLbl);waWrap.appendChild(msgbox);
+  c.appendChild(waWrap);
+}
+
+function buildPanelRoleCards(container,dayName,hour){
+  const cn=conc(dayName,hour);
+  ROLE_ORDER.forEach(role=>{
+    const cnt=sc[role]||0;
+    const ch=cnt*RATES[role];
+    const needed=opt(role,cn);
+    const isWarn=cnt<needed||cnt>needed+1;
+    const card=document.createElement('div');
+    card.className='panel-role-card '+(isWarn?'warn':'ok-card');
+    // Header
+    const hdr=document.createElement('div');hdr.className='prc-hdr';
+    const hl=document.createElement('div');hl.className='prc-hdr-left';
+    hl.innerHTML='<div class="prc-role-icon">'+ROLE_ICONS[role]+'</div>'
+      +'<div><div class="prc-role-name">'+ROLE_LABELS[role]+'</div>'
+      +'<div class="prc-rate">$'+RATES[role].toFixed(2)+'/hr</div></div>';
+    const hr2=document.createElement('div');hr2.className='prc-hdr-right';
+    const cntEl=document.createElement('div');
+    cntEl.className='prc-count '+(cnt<needed?'warn':cnt>needed+1?'warn':'ok');
+    cntEl.id='prc-cnt-'+role;
+    cntEl.textContent=cnt;
+    // Needed label — syncs with timeline
+    const neededLbl=document.createElement('div');
+    neededLbl.style.cssText='font-size:9px;color:var(--ink3);text-align:center;margin-top:2px;line-height:1.2';
+    neededLbl.textContent='/ '+needed+' nec.';
+    neededLbl.id='prc-nec-'+role;
+    const btns=document.createElement('div');btns.className='prc-btns';
+    const bm=document.createElement('button');bm.className='prc-btn';bm.textContent='−';
+    bm.onclick=(function(r){return function(){chR(r,-1);};})(role);
+    const bp=document.createElement('button');bp.className='prc-btn';bp.textContent='+';
+    bp.onclick=(function(r){return function(){chR(r,1);};})(role);
+    btns.appendChild(bm);btns.appendChild(bp);
+    hr2.appendChild(cntEl);hr2.appendChild(neededLbl);hr2.appendChild(btns);
+    hdr.appendChild(hl);hdr.appendChild(hr2);card.appendChild(hdr);
+    // Costs — live update
+    const costs=document.createElement('div');costs.className='prc-costs';
+    costs.id='prc-costs-'+role;
+    costs.innerHTML='<div class="prc-cost-item"><div class="prc-cost-val red">$'+Math.round(ch)+'</div><div class="prc-cost-lbl">Costo/hr</div></div>'
+      +'<div class="prc-cost-item"><div class="prc-cost-val">$'+Math.round(ch*7)+'</div><div class="prc-cost-lbl">Turno ~7h</div></div>'
+      +'<div class="prc-cost-item"><div class="prc-cost-val">$'+Math.round(ch*7*5)+'</div><div class="prc-cost-lbl">Semana</div></div>';
+    card.appendChild(costs);
+    // Alert
+    let alertTxt='',alertCls='info';
+    if(cnt<needed){alertTxt='🔴 Con ~'+cn+'p se estiman '+needed+' necesarios. Tienes '+cnt+'.';alertCls='warn';}
+    else if(cnt>needed+1){alertTxt='⚠️ Cobertura excedente — considera optimizar.';alertCls='warn';}
+    else{alertTxt='✅ Cobertura adecuada para este volumen.';alertCls='ok';}
+    const al=document.createElement('div');al.className='prc-alert '+alertCls;al.id='prc-alert-'+role;al.textContent=alertTxt;
+    card.appendChild(al);
+    // Employee list
+    const emps=EMPLOYEES.filter(e=>e.role===role);
+    if(emps.length){
+      const empSec=document.createElement('div');empSec.className='prc-emp-section';
+      const empHdr=document.createElement('div');empHdr.className='prc-emp-hdr';
+      empHdr.textContent='Equipo · Toca el nivel para revelar y editar';
+      empSec.appendChild(empHdr);
+      const sorted=[...emps].sort((a,b)=>{
+        if(a.supportLevel!==b.supportLevel)return a.supportLevel-b.supportLevel;
+        return b.hoursToday-a.hoursToday;
+      });
+      sorted.forEach(emp=>{
+        empSec.appendChild(buildEmpRow(emp));
+      });
+      card.appendChild(empSec);
+    }
+    container.appendChild(card);
+  });
+}
+
+function buildEmpRow(emp){
+  const row=document.createElement('div');row.className='prc-emp-row';
+  // Info
+  const nb=document.createElement('div');nb.className='prc-emp-info';
+  const nm=document.createElement('div');nm.className='prc-emp-name';nm.textContent=emp.name;
+  const ll=document.createElement('div');ll.className='prc-emp-level-lbl';ll.textContent='Nivel '+emp.supportLevel;ll.id='lvl-lbl-'+emp.id;
+  nb.appendChild(nm);nb.appendChild(ll);
+  // Support dots — blurred
+  const sb=document.createElement('div');sb.className='support-level-block';
+  const dots=document.createElement('div');dots.className='support-dots';
+  for(let i=1;i<=5;i++){
+    const d=document.createElement('div');
+    d.className='support-dot '+(i<=emp.supportLevel?'filled':'empty');
+    d.id='dot-'+emp.id+'-'+i;
+    dots.appendChild(d);
+  }
+  const sl=document.createElement('div');sl.className='support-lbl';sl.textContent=SUPPORT_LABELS[emp.supportLevel];sl.id='slbl-'+emp.id;
+  let revealed=false;
+  dots.onclick=function(e){
+    e.stopPropagation();
+    revealed=!revealed;
+    dots.classList.toggle('revealed',revealed);
+    sl.classList.toggle('revealed',revealed);
+    if(revealed){
+      dots.querySelectorAll('.support-dot').forEach(function(d,i){
+        d.style.cursor='pointer';
+        d.onclick=(function(idx){return function(ev){
+          ev.stopPropagation();
+          emp.supportLevel=idx+1;
+          sl.textContent=SUPPORT_LABELS[emp.supportLevel];
+          document.getElementById('lvl-lbl-'+emp.id).textContent='Nivel '+emp.supportLevel;
+          dots.querySelectorAll('.support-dot').forEach(function(dd,ii){
+            dd.className='support-dot '+(ii<emp.supportLevel?'filled':'empty');
+          });
+          toast('Nivel actualizado · '+emp.name.split(' ')[0]+': Nivel '+emp.supportLevel);
+        };})(i);
+      });
+    }
+  };
+  sb.appendChild(dots);sb.appendChild(sl);
+  // Override button
+  const ovrBtn=document.createElement('button');
+  ovrBtn.className='prc-emp-override-btn '+(emp.override&&emp.override!=='none'?'active-ovr':'');
+  ovrBtn.textContent=emp.override&&emp.override!=='none'?'⚡ Override':'Override';
+  ovrBtn.onclick=function(){openOvr(emp.id);};
+  sb.appendChild(ovrBtn);
+  // Hours
+  const hb=document.createElement('div');hb.className='prc-emp-hrs';
+  hb.innerHTML='<div class="prc-emp-hrs-lbl">Hoy</div>'
+    +'<div class="prc-emp-hrs-today">'+emp.hoursToday.toFixed(1)+'h</div>'
+    +'<div class="prc-emp-hrs-week-lbl">Semana</div>'
+    +'<div class="prc-emp-hrs-week">'+emp.hoursWeek.toFixed(1)+'h</div>';
+  const ots=otStatus(emp);
+  if(ots!=='ok'){
+    const ot=document.createElement('div');ot.className='prc-emp-ot '+ots;
+    ot.textContent='⚠ '+otLabel(emp);hb.appendChild(ot);
+  }
+  row.appendChild(nb);row.appendChild(sb);row.appendChild(hb);
+  return row;
+}
+
+function buildMsgBox(tc,lp,dayName,hour){
+  const tl2=[];
+  for(let o=0;o<=3;o++){
+    const h=hour+o;
+    const a=adj(dayName,h),cn=conc(dayName,h),sv=svr(cn);
+    const sg=o===0?'📍':getEffectiveSig(dayName,h)==='rush'?'🔴':getEffectiveSig(dayName,h)==='cut'?'🟢':'🟡';
+    if(a>0)tl2.push(sg+' '+h+'h — $'+a.toLocaleString()+' · '+cn+'p · '+sv+' mes.');
+  }
+  const sl=ROLE_ORDER.map(r=>'  '+ROLE_LABELS[r]+': '+(sc[r]||0)+' ($'+Math.round((sc[r]||0)*RATES[r])+'/hr)').join('\n');
+  const txt=['📊 ShiftSense | Kan Sushi','📅 '+dayName+' · '+hour+':00h','',
+    '━━━━━━━━━━━━━','💰 LABOR AHORA',sl,'──────────────',
+    'Total: $'+Math.round(tc)+'/hr · Labor: '+lp+'%','',
+    '━━━━━━━━━━━━━','📈 PRÓXIMAS 4 HORAS',tl2.join('\n')||'— sin datos disponibles','',
+    '— ShiftSense · JuanMRO'].join('\n');
+  const box=document.createElement('div');box.className='msgbox';
+  box.innerHTML='<div class="msghdr"><span class="msghdr-t">Listo para enviar</span>'
+    +'<button class="msgcopy" onclick="copyMsg()">📋 Copiar</button></div>'
+    +'<div class="msgtxt" id="wamsg">'+txt+'</div>';
+  return box;
+}
+
+// ── +/- ROLE COUNT ──
+function chR(role,delta){
+  sc[role]=Math.max(0,Math.min(8,(sc[role]||0)+delta));
+  if(mode==='f'){
+    const {hour,dayName}=getCurrentTime();
+    const state=getScheduleState(hour,dayName);
+    renderPanel(state,dayName,hour,0);
+  }
+  // Update count display without full re-render if element exists
+  const cntEl=document.getElementById('prc-cnt-'+role);
+  const cn2=conc(getCurrentTime().dayName,getCurrentTime().hour);
+  const needed2=opt(role,cn2);
+  if(cntEl){
+    cntEl.className='prc-count '+((sc[role]||0)<needed2?'warn':(sc[role]||0)>needed2+1?'warn':'ok');
+    cntEl.textContent=sc[role]||0;
+  }
+  toast((delta>0?'➕':'➖')+' '+ROLE_LABELS[role]+': '+(sc[role]||0)+' activos / '+needed2+' necesarios · $'+Math.round(totalCost())+'/hr','info');
+}
+
+// ── MODE SWITCH ──
+function setMode(m){
+  mode=m;
+  document.getElementById('vm').className='view '+(m==='m'?'visible':'hidden');
+  document.getElementById('vf').className='view '+(m==='f'?'visible':'hidden');
+  document.getElementById('tab-m').className='tab '+(m==='m'?'active':'inactive');
+  document.getElementById('tab-f').className='tab '+(m==='f'?'active':'inactive');
+  renderAll();
+}
+
+// ── CONTEXT ──
+function openCtx(){document.getElementById('ctx-ov').classList.add('show');}
+function togCtx(el,k){el.classList.toggle('sel');actCtx.has(k)?actCtx.delete(k):actCtx.add(k);document.getElementById('r-field').style.display=actCtx.has('r')?'block':'none';}
+function applyCtx(){
+  const t=document.getElementById('ctx-tags');t.innerHTML='';
+  if(!actCtx.size){t.innerHTML='<span class="ctx-t">✓ Todo normal</span>';}
+  else{const lb={r:'📅 Reserva',a:'👤 Ausente',c:'🍱 Cocina limit.',d:'🚗 Delivery off',t:'⚠️ Equipo lento',e:'🎉 Evento',v:'👑 VIP',s:'📦 Delivery sat.'};actCtx.forEach(k=>{const sp=document.createElement('span');sp.className='ctx-t w';sp.textContent=lb[k]||k;t.appendChild(sp);});}
+  document.getElementById('ctx-ov').classList.remove('show');
+  toast('✅ Sistema actualizado');
+}
+
+// ── FEEDBACK ──
+function openFeedback(){document.getElementById('fb-ov').classList.add('show');}
+function selFb(el){document.querySelectorAll('.fb-opt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel');}
+function saveFb(){
+  document.getElementById('fb-ov').classList.remove('show');
+  const conf=document.getElementById('ac-confirmed');
+  if(conf){
+    conf.style.display='flex';
+    let mins=12,secs=0;
+    if(confTimer)clearInterval(confTimer);
+    confTimer=setInterval(function(){
+      if(secs===0){if(mins===0){clearInterval(confTimer);conf.style.display='none';return;}mins--;secs=59;}
+      else secs--;
+      const cu=document.getElementById('conf-timer');
+      const nu=document.getElementById('next-update');
+      if(cu)cu.textContent=mins+':'+(secs<10?'0':'')+secs;
+      if(nu)nu.textContent=mins;
+    },1000);
+  }
+  toast('✅ Resultado registrado');
+}
+
+// ── OVERRIDE ──
+function openOvr(empId){
+  currentOvrEmpId=empId;currentOvrSel=null;
+  const emp=EMPLOYEES.find(e=>e.id===empId);
+  if(!emp)return;
+  document.getElementById('ovr-sub').textContent='Override temporal para '+emp.name+' — solo este turno.';
+  document.querySelectorAll('.ovr-opt').forEach(o=>o.classList.remove('sel'));
+  document.getElementById('ovr-ov').classList.add('show');
+}
+function selOvr(el,val){document.querySelectorAll('.ovr-opt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel');currentOvrSel=val;}
+function applyOvr(){
+  if(!currentOvrEmpId)return;
+  const emp=EMPLOYEES.find(e=>e.id===currentOvrEmpId);
+  if(!emp)return;
+  emp.override=currentOvrSel==='none'?null:currentOvrSel;
+  document.getElementById('ovr-ov').classList.remove('show');
+  const ovL={priority:'⚡ Prioridad',rush:'🔥 Rush',cover:'🔄 Cubriendo',nocut:'🛑 No cortar'};
+  toast(emp.override?'Override activo · '+emp.name.split(' ')[0]+': '+(ovL[emp.override]||''):'Override removido · '+emp.name.split(' ')[0],'info');
+  renderAll();
+}
+
+// ── COPY ──
+function copyMsg(){
+  const el=document.getElementById('wamsg');
+  if(!el)return;
+  try{navigator.clipboard.writeText(el.textContent).then(function(){toast('✅ Copiado');});}
+  catch(e){toast('📋 Copia manualmente');}
+}
+
+// ── TIME PICKER ──
+function openTimePicker(){
+  const {dayName}=getCurrentTime();
+  const grid=document.getElementById('hour-grid');
+  grid.innerHTML='';
+  // Show all operating hours + some extras for demo
+  for(let h=9;h<=23;h++){
+    const btn=document.createElement('button');
+    const hasData=!!LK[dayName+'|'+h];
+    const isOpen=h>=11&&h<closeHour(dayName);
+    btn.style.cssText='background:var(--surf);border:1px solid var(--b2);border-radius:8px;padding:10px 6px;cursor:pointer;font-family:"DM Sans",sans-serif;font-size:12px;color:var(--ink2);text-align:center;-webkit-tap-highlight-color:transparent;transition:all .15s';
+    if(isOpen) btn.style.borderColor='rgba(58,138,85,.4)';
+    if(simHour===h) btn.style.background='rgba(212,74,18,.15)';
+    btn.innerHTML='<div style="font-family:\'DM Mono\',monospace;font-size:14px;font-weight:500;color:'+(isOpen?'var(--ink)':'var(--ink3)')+'">'+h+'h</div>'
+      +'<div style="font-size:9px;color:var(--ink3);margin-top:2px">'+(isOpen?'Abierto':h<11?'Pre-turno':'Post-cierre')+'</div>';
+    btn.onclick=(function(hr){return function(){
+      simHour=hr;simDay=dayName;
+      document.getElementById('tp-ov').classList.remove('show');
+      renderAll();
+      toast('🕐 Simulando '+hr+':00h · '+dayName,'info');
+    };})(h);
+    grid.appendChild(btn);
+  }
+  document.getElementById('tp-ov').classList.add('show');
+}
+
+function resetToLive(){
+  simHour=null;simDay=null;
+  document.getElementById('tp-ov').classList.remove('show');
+  renderAll();
+  toast('🔴 Volviendo a tiempo real');
+}
+
+// ── TOAST ──
+function toast(m,type){
+  const t=document.getElementById('tst');
+  t.textContent=m;
+  t.className='toast show'+(type?' '+type:'');
+  setTimeout(function(){t.classList.remove('show');},2400);
+}
+
+// ════════════════════════════════════
+// WEATHER — Open-Meteo · No API key · Auto location
+// ════════════════════════════════════
+function getWeatherEmoji(code){
+  if(code===0)return'☀️';
+  if(code<=2)return'⛅';
+  if(code===3)return'☁️';
+  if(code<=49)return'🌫️';
+  if(code<=57)return'🌦️';
+  if(code<=67)return'🌧️';
+  if(code<=77)return'🌨️';
+  if(code<=82)return'🌧️';
+  if(code<=86)return'🌨️';
+  if(code<=99)return'⛈️';
+  return'🌡️';
+}
+function getWeatherLabel(code){
+  if(code===0)return'Despejado';
+  if(code<=2)return'Parcialmente nublado';
+  if(code===3)return'Nublado';
+  if(code<=49)return'Neblina';
+  if(code<=57)return'Llovizna';
+  if(code<=67)return'Lluvia';
+  if(code<=77)return'Nieve';
+  if(code<=82)return'Lluvia fuerte';
+  if(code<=86)return'Nevada intensa';
+  if(code<=99)return'Tormenta';
+  return'';
+}
+function fetchWeather(lat,lon){
+  const url='https://api.open-meteo.com/v1/forecast'
+    +'?latitude='+lat+'&longitude='+lon
+    +'&current=temperature_2m,weather_code'
+    +'&temperature_unit=fahrenheit&timezone=auto';
+  fetch(url)
+    .then(function(r){return r.json();})
+    .then(function(d){
+      const temp=Math.round(d.current.temperature_2m);
+      const code=d.current.weather_code;
+      weatherData={
+        temp:temp,
+        code:code,
+        emoji:getWeatherEmoji(code),
+        label:getWeatherLabel(code)
+      };
+      updateWeatherBadge();
+    })
+    .catch(function(){
+      // Silent fail — weather is decorative only
+      weatherData={temp:null,label:'',emoji:'🌡️',code:null};
+      updateWeatherBadge();
+    });
+}
+function updateWeatherBadge(){
+  const el=document.getElementById('weather-badge');
+  if(!el)return;
+  if(weatherData.temp===null){
+    el.textContent='🌡️';
+    el.style.display='inline-flex';
+    return;
+  }
+  el.style.display='inline-flex';
+  el.textContent=weatherData.emoji+' '+weatherData.temp+'°F · '+weatherData.label;
+}
+function initWeather(){
+  if(!navigator.geolocation){
+    return; // no geolocation — badge stays hidden
+  }
+  navigator.geolocation.getCurrentPosition(
+    function(pos){
+      fetchWeather(pos.coords.latitude,pos.coords.longitude);
+      // Refresh every 10 minutes
+      setInterval(function(){
+        fetchWeather(pos.coords.latitude,pos.coords.longitude);
+      },600000);
+    },
+    function(){
+      // Permission denied — silent, badge stays hidden
+    },
+    {timeout:8000,maximumAge:300000}
+  );
+}
+
+// ════════════════════════════════════
+// SIMULATION ENGINE — Estado Operativo
+// ════════════════════════════════════
+let simState = {
+  mode: 'normal',       // normal | manual | pos | clima | evento | degraded
+  kitchenSat: 38,       // 0-100%
+  salesDiff: 6,         // -40 to +40% vs forecast
+  demoRunning: false,
+  demoInterval: null,
+  demoHour: 17,
+  demoSceneIdx: 0,
+  logEntries: [],
+};
+
+function simLog(msg){
+  const now = new Date();
+  const t = (now.getHours()%12||12)+':'+(now.getMinutes()<10?'0':'')+now.getMinutes()+' '+(now.getHours()>=12?'PM':'AM');
+  simState.logEntries.unshift('['+t+'] '+msg);
+  if(simState.logEntries.length > 12) simState.logEntries.pop();
+  const el = document.getElementById('sim-log');
+  if(el) el.textContent = simState.logEntries.join('\n') || 'Sin transiciones registradas todavía.';
+}
+
+function simSetState(el, state){
+  document.querySelectorAll('#sim-state-btns .mopt').forEach(function(o){ o.classList.remove('sel'); });
+  el.classList.add('sel');
+  simState.mode = state;
+  const labels = {
+    normal:   'Operación normal — todo estable',
+    manual:   'Decisión manual del manager activa',
+    pos:      'POS conectado — datos en vivo',
+    clima:    'Clima adverso — lluvia afectando walk-in',
+    evento:   'Evento externo no registrado en POS',
+    degraded: 'Modo degradado — POS sin datos'
+  };
+  simLog(labels[state] || state);
+  applySimState();
+}
+
+function simSlider(type, val){
+  if(type==='kitchen'){
+    simState.kitchenSat = parseInt(val);
+    const el=document.getElementById('sl-kitchen-val');
+    if(el) el.textContent = val+'%';
+    simLog('Saturación cocina → '+val+'%');
+  } else {
+    simState.salesDiff = parseInt(val);
+    const el=document.getElementById('sl-sales-val');
+    if(el) el.textContent = (val>0?'+':'')+val+'%';
+    simLog('Diferencia ventas vs. pronóstico → '+(val>0?'+':'')+val+'%');
+  }
+  applySimState();
+}
+
+function applySimState(){
+  // Update status bar indicator
+  const dot  = document.getElementById('ddot');
+  const stxt = document.getElementById('status-txt');
+  const sb   = document.getElementById('sim-badge');
+  if(!dot||!stxt) return;
+
+  if(simState.mode==='degraded'){
+    dot.className='ddot err';
+    stxt.textContent='⚠ Modo degradado — POS sin respuesta';
+    if(sb){ sb.style.background='rgba(212,74,18,.2)'; sb.style.color='#ff6b3d'; sb.style.borderColor='rgba(212,74,18,.4)'; }
+  } else if(simState.mode==='clima'){
+    dot.className='ddot warn';
+    stxt.textContent='🌧️ Clima adverso — walk-in puede bajar';
+    if(sb){ sb.style.background='rgba(200,134,10,.15)'; sb.style.color='#e09b3a'; sb.style.borderColor='rgba(200,134,10,.3)'; }
+  } else if(simState.mode==='evento'){
+    dot.className='ddot warn';
+    stxt.textContent='🎉 Evento externo activo — datos adicionales';
+    if(sb){ sb.style.background='rgba(106,171,221,.15)'; sb.style.color='#6aabdd'; sb.style.borderColor='rgba(106,171,221,.3)'; }
+  } else if(simState.mode==='manual'){
+    dot.className='ddot warn';
+    stxt.textContent='👤 Decisión manual del manager — sistema en pausa';
+    if(sb){ sb.style.background='rgba(200,134,10,.15)'; sb.style.color='#e09b3a'; sb.style.borderColor='rgba(200,134,10,.3)'; }
+  } else {
+    dot.className='ddot ok';
+    stxt.textContent='POS conectado · actualizado hace '+(Math.floor(Math.random()*4)+1)+' min';
+    if(sb){ sb.style.background='rgba(106,171,221,.15)'; sb.style.color='#6aabdd'; sb.style.borderColor='rgba(106,171,221,.3)'; }
+  }
+
+  // Kitchen saturation warning
+  if(simState.kitchenSat >= 80){
+    simLog('⚠ Cocina saturada al '+simState.kitchenSat+'% — revisar BOH');
+  }
+
+  // Sales diff affects displayed semaphore via re-render
+  if(mode==='m' || mode==='f') renderAll();
+}
+
+
+function getEffectiveSig(dayName,hour){
+  if(typeof simState==='undefined'||simState.mode==='normal'||simState.mode==='pos'){
+    return getSig(dayName,hour);
+  }
+  return simGetAdjustedSig(dayName,hour);
+}
+function simGetAdjustedSig(dayName,hour){
+  var base=getSig(dayName,hour); // get historical signal
+  if(simState.mode==='degraded') return 'wait';
+  if(simState.mode==='manual')   return 'wait';
+  if(simState.mode==='clima'){
+    return base==='rush'?'wait':base;
+  }
+  if(simState.salesDiff>=35)                  return 'rush';
+  if(simState.salesDiff>=20&&base==='cut')    return 'wait';
+  if(simState.salesDiff<=-30)                 return 'cut';
+  if(simState.salesDiff<=-20&&base==='rush')  return 'wait';
+  return base;
+}
+
+// ── DEMO SCENES ──
+// Each scene: { hour, kitchenSat, salesDiff, mode, sc_override, label, desc }
+const DEMO_SCENES = [
+  {
+    hour: 17, kitchenSat: 28, salesDiff: -4, mode: 'normal',
+    sc: {mesero:2, runner:1, bartender:1, sushi:1, caliente:1, dishwasher:1},
+    label: '☀️ Apertura estable',
+    desc:  'Turno iniciando. Tráfico bajo, cocina en calma. Staff mínimo activo.'
+  },
+  {
+    hour: 18, kitchenSat: 42, salesDiff: 8, mode: 'evento',
+    sc: {mesero:2, runner:2, bartender:1, sushi:2, caliente:1, dishwasher:1},
+    label: '📅 Reservas entrando',
+    desc:  'Grupos de reserva llegando. Evento no registrado en POS detectado. Ajuste FOH en progreso.'
+  },
+  {
+    hour: 19, kitchenSat: 65, salesDiff: 18, mode: 'pos',
+    sc: {mesero:3, runner:2, bartender:1, sushi:2, caliente:1, dishwasher:2},
+    label: '🍳 Cocina bajo presión',
+    desc:  'Tickets acumulándose. Cocina al 65%. POS mostrando diferencia vs. pronóstico +18%.'
+  },
+  {
+    hour: 20, kitchenSat: 82, salesDiff: 35, mode: 'pos',
+    sc: {mesero:3, runner:2, bartender:1, sushi:3, caliente:2, dishwasher:2},
+    label: '🔴 Rush activo',
+    desc:  'Pico de la noche. Cocina al 82% de saturación. Ventas +35% sobre pronóstico. No cortar nada.'
+  },
+  {
+    hour: 20, kitchenSat: 78, salesDiff: 40, mode: 'degraded',
+    sc: {mesero:3, runner:2, bartender:1, sushi:3, caliente:2, dishwasher:2},
+    label: '⚠️ POS con diferencia alta',
+    desc:  'Diferencia máxima detectada. POS inestable durante el rush. Modo degradado activado.'
+  },
+  {
+    hour: 21, kitchenSat: 55, salesDiff: 12, mode: 'normal',
+    sc: {mesero:3, runner:2, bartender:1, sushi:2, caliente:1, dishwasher:2},
+    label: '📉 Recuperación controlada',
+    desc:  'Rush cediendo. Cocina bajando al 55%. Sistema sugiere reducir BOH gradualmente.'
+  },
+  {
+    hour: 22, kitchenSat: 35, salesDiff: -8, mode: 'manual',
+    sc: {mesero:2, runner:1, bartender:1, sushi:2, caliente:1, dishwasher:1},
+    label: '👤 Decisión manual del manager',
+    desc:  'Tráfico bajando. Manager toma control directo. Sistema en pausa de recomendación.'
+  }
+];
+
+function applyDemoScene(scene){
+  // Hour + day
+  simHour = scene.hour;
+  simDay  = getCurrentTime().dayName;
+  // Sim state
+  simState.mode       = scene.mode;
+  simState.kitchenSat = scene.kitchenSat;
+  simState.salesDiff  = scene.salesDiff;
+  // Staff counts
+  Object.keys(scene.sc).forEach(function(role){ sc[role] = scene.sc[role]; });
+  // Update sliders UI
+  var ki=document.getElementById('sl-kitchen');
+  var si=document.getElementById('sl-sales');
+  var kv=document.getElementById('sl-kitchen-val');
+  var sv=document.getElementById('sl-sales-val');
+  if(ki)ki.value=scene.kitchenSat;
+  if(kv)kv.textContent=scene.kitchenSat+'%';
+  if(si)si.value=scene.salesDiff;
+  if(sv)sv.textContent=(scene.salesDiff>0?'+':'')+scene.salesDiff+'%';
+  // Update state buttons
+  document.querySelectorAll('#sim-state-btns .mopt').forEach(function(o){o.classList.remove('sel');});
+  var btn=document.getElementById('sb-'+scene.mode);
+  if(btn)btn.classList.add('sel');
+  // Log
+  simLog(scene.label+' · '+scene.hour+'h · Cocina: '+scene.kitchenSat+'% · Δventas: '+(scene.salesDiff>0?'+':'')+scene.salesDiff+'%');
+  // Update status bar color
+  applySimState();
+  // Show scene desc as toast
+  toast(scene.label+' · '+scene.desc.substring(0,60)+(scene.desc.length>60?'…':''),'info');
+  // Close modal so user sees the live changes
+  var ov=document.getElementById('sim-ov');
+  if(ov)ov.classList.remove('show');
+  // Force full re-render of BOTH views
+  renderAll();
+  // If panel is visible, also force panel re-render
+  if(mode==='f'){
+    var ct=getCurrentTime();
+    var st=getScheduleState(ct.hour,ct.dayName);
+    if(simHour!==null&&st==='closed') st='open';
+    renderPanel(st,ct.dayName,ct.hour,ct.min);
+  }
+}
+
+function simAction(action){
+  if(action==='demo'){
+    if(simState.demoRunning) return;
+    simState.demoRunning  = true;
+    simState.demoSceneIdx = 0;
+    simLog('▶ Turno demo iniciado — '+DEMO_SCENES.length+' escenas del turno');
+    toast('▶ Demo iniciado — escenas automáticas cada 4 seg','info');
+    // Apply first scene immediately
+    applyDemoScene(DEMO_SCENES[0]);
+    simState.demoInterval = setInterval(function(){
+      if(!simState.demoRunning){ clearInterval(simState.demoInterval); return; }
+      simState.demoSceneIdx++;
+      if(simState.demoSceneIdx >= DEMO_SCENES.length){
+        // Loop back
+        simState.demoSceneIdx = 0;
+        simLog('🔄 Demo reiniciando desde apertura…');
+      }
+      applyDemoScene(DEMO_SCENES[simState.demoSceneIdx]);
+    }, 4000);
+
+  } else if(action==='pause'){
+    simState.demoRunning = false;
+    if(simState.demoInterval) clearInterval(simState.demoInterval);
+    simLog('⏸ Demo pausado en escena: '+(DEMO_SCENES[simState.demoSceneIdx||0]||{label:'—'}).label);
+    toast('⏸ Demo pausado','info');
+
+  } else if(action==='presion'){
+    // Stop any running demo
+    simState.demoRunning = false;
+    if(simState.demoInterval) clearInterval(simState.demoInterval);
+    // Apply rush scene directly
+    applyDemoScene({
+      hour:20, kitchenSat:88, salesDiff:40, mode:'pos',
+      sc:{mesero:3,runner:2,bartender:1,sushi:3,caliente:2,dishwasher:2},
+      label:'🔥 Presión alta activada',
+      desc:'Cocina al 88%, ventas +40% sobre pronóstico. Rush máximo.'
+    });
+    simLog('🔥 Turno con presión alta — escena de rush máximo');
+    toast('🔥 Turno con presión alta','warn');
+
+  } else if(action==='normal'){
+    simState.demoRunning = false;
+    if(simState.demoInterval) clearInterval(simState.demoInterval);
+    simState.mode='normal'; simState.kitchenSat=38; simState.salesDiff=6;
+    simState.demoSceneIdx=0;
+    simHour=null; simDay=null;
+    // Reset sc to defaults
+    sc={mesero:3,runner:2,bartender:1,sushi:2,caliente:1,dishwasher:2};
+    var ki=document.getElementById('sl-kitchen');
+    var si=document.getElementById('sl-sales');
+    var kv=document.getElementById('sl-kitchen-val');
+    var sv=document.getElementById('sl-sales-val');
+    if(ki)ki.value=38; if(kv)kv.textContent='38%';
+    if(si)si.value=6;  if(sv)sv.textContent='6%';
+    document.querySelectorAll('#sim-state-btns .mopt').forEach(function(o){o.classList.remove('sel');});
+    var nb=document.getElementById('sb-normal'); if(nb)nb.classList.add('sel');
+    simLog('↩ Sistema vuelto a estado normal — datos reales activos');
+    toast('✅ Sistema volvió a normal');
+    applySimState();
+    renderAll();
+  }
+}
+
+function openSimModal(){
+  document.getElementById('sim-ov').classList.add('show');
+}
+
+// Show sim badge when app loads
+function initSimBadge(){
+  const sb=document.getElementById('sim-badge');
+  if(sb) sb.style.display='inline-flex';
+}
+
+// ════════════════════════════════════
+// PANEL ROLE MATCHING — sync needed staff
+// with +/- controls per hour
+// ════════════════════════════════════
+// Patch buildPanelRoleCards to highlight mismatch
+// between current sc[role] and opt(role, cn) for current hour
+// This is already done via the prc-alert system — we reinforce
+// the prc-count color and add the needed count as a subtitle
+
+
+// ════════════════════════════════════
+// INTERNAL SIMULATION REPORT ENGINE
+// Runs all days × hours, computes P&L
+// ════════════════════════════════════
+function runInternalSimulation(){
+  const DAYS_SIM=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+  const HOURS_OPEN=Array.from({length:13},(_,i)=>i+11); // 11am-11pm
+  const results=[];
+  let grandTotalSaving=0;
+  let grandLostSales=0;
+
+  DAYS_SIM.forEach(function(day){
+    var dayLabor=0;       // what manager paid in labor (simulated "before ShiftSense")
+    var optLabor=0;       // optimal labor ShiftSense would recommend
+    var lostSales=0;      // estimated lost sales from bad staffing
+    var rushMisses=0;
+    var overStaffHours=0;
+
+    HOURS_OPEN.forEach(function(h){
+      var data=LK[day+'|'+h];
+      if(!data) return;
+      var venta=data.v;
+      var cn=conc(day,h);
+
+      // Optimal staff per role at this hour
+      var optMesero=opt('mesero',cn);
+      var optRunner=opt('runner',cn);
+      var optSushi=opt('sushi',cn);
+      var optCaliente=opt('caliente',cn);
+      var optBartender=opt('bartender',cn);
+      var optDish=opt('dishwasher',cn);
+
+      // Optimal hourly cost
+      var optHourCost=(optMesero*RATES.mesero)+(optRunner*RATES.runner)
+        +(optSushi*RATES.sushi)+(optCaliente*RATES.caliente)
+        +(optBartender*RATES.bartender)+(optDish*RATES.dishwasher);
+
+      // Simulate "before ShiftSense" behavior:
+      // Manager cuts too early on busy hours (rush) → understaffed
+      // Manager keeps too many on slow hours → overstaffed
+      var historicalSig=getSig(day,h);
+      var managerMesero, lostSalesHour=0;
+
+      if(historicalSig==='rush'){
+        // Manager cuts 1 mesero before rush — common mistake
+        managerMesero=Math.max(1,optMesero-1);
+        // Lost sales: under-staffed table wait times lose ~15% revenue
+        lostSalesHour=Math.round(venta*0.15);
+        lostSales+=lostSalesHour;
+        rushMisses++;
+      } else if(historicalSig==='cut'){
+        // Manager keeps 1 extra mesero — doesn't cut in time
+        managerMesero=optMesero+1;
+        overStaffHours++;
+      } else {
+        managerMesero=optMesero;
+      }
+
+      var managerHourCost=(managerMesero*RATES.mesero)+(optRunner*RATES.runner)
+        +(optSushi*RATES.sushi)+(optCaliente*RATES.caliente)
+        +(optBartender*RATES.bartender)+(optDish*RATES.dishwasher);
+
+      dayLabor+=managerHourCost;
+      optLabor+=optHourCost;
+    });
+
+    var laborSaving=Math.round(dayLabor-optLabor);
+    var netImpact=laborSaving+lostSales;
+    grandTotalSaving+=laborSaving;
+    grandLostSales+=lostSales;
+
+    results.push({
+      day, dayLabor:Math.round(dayLabor), optLabor:Math.round(optLabor),
+      laborSaving, lostSales:Math.round(lostSales),
+      netImpact:Math.round(netImpact),
+      rushMisses, overStaffHours
+    });
+  });
+
+  return {results, grandTotalSaving, grandLostSales,
+    grandNet:grandTotalSaving+grandLostSales};
+}
+
+function closeSimReport(){var e=document.getElementById('report-ov');if(e)e.remove();}
+function openSimReport(){
+  var data=runInternalSimulation();
+  var r=data.results;
+  var el=document.createElement('div');
+  el.id='report-ov';
+  el.onclick=function(e){if(e.target===el)el.remove();};
+  el.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto';
+  var box=document.createElement('div');
+  box.style.cssText='background:#1c1917;border:1px solid #32302c;border-radius:14px;width:100%;max-width:700px;max-height:88vh;overflow-y:auto;padding-bottom:20px';
+  // Header
+  var hdr=document.createElement('div');
+  hdr.style.cssText='padding:16px 20px;border-bottom:1px solid #272320;display:flex;align-items:center;justify-content:space-between';
+  var htxt=document.createElement('div');
+  htxt.innerHTML='<div style="font-family:Georgia,serif;font-size:19px;color:#f0ebe3">Reporte de Simulaci\u00f3n Interna</div>'
+    +'<div style="font-size:11px;color:#6b6258;margin-top:3px">7 d\u00edas \u00b7 datos hist\u00f3ricos reales \u00b7 ShiftSense vs. decisi\u00f3n sin sistema</div>';
+  var hbtn=document.createElement('button');
+  hbtn.textContent='\u2715 Cerrar';
+  hbtn.style.cssText='background:#222018;border:1px solid #32302c;border-radius:8px;padding:7px 14px;color:#b8b0a5;cursor:pointer;font-size:13px';
+  hbtn.onclick=function(){el.remove();};
+  hdr.appendChild(htxt);hdr.appendChild(hbtn);box.appendChild(hdr);
+  // Summary cards
+  var cards=document.createElement('div');
+  cards.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:14px 20px';
+  function mkCard(label,val,color,sub){
+    var c=document.createElement('div');
+    c.style.cssText='background:rgba(212,74,18,.08);border:1px solid rgba(212,74,18,.2);border-radius:8px;padding:13px;text-align:center';
+    c.innerHTML='<div style="font-size:9px;color:#d44a12;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px">'+label+'</div>'
+      +'<div style="font-family:Georgia,serif;font-size:26px;color:'+color+'">'+val+'</div>'
+      +'<div style="font-size:10px;color:#6b6258;margin-top:4px">'+sub+'</div>';
+    return c;
+  }
+  var netC=data.grandNet>0?'#ff6b3d':'#5dba7d';
+  var netS=data.grandNet>0?'+':'';
+  cards.appendChild(mkCard('Labor extra pagado','+$'+data.grandTotalSaving,'#ff6b3d','vs. staffing \u00f3ptimo / semana'));
+  cards.appendChild(mkCard('Venta perdida','-$'+data.grandLostSales,'#ff6b3d','por understaff en rush / semana'));
+  cards.appendChild(mkCard('Impacto total',netS+'$'+data.grandNet,netC,'ShiftSense puede recuperar esto'));
+  box.appendChild(cards);
+  // Table
+  var tw=document.createElement('div');tw.style.cssText='padding:0 20px';
+  var tbl=document.createElement('table');
+  tbl.style.cssText='width:100%;border-collapse:collapse;font-size:12px';
+  // Header
+  var th=document.createElement('thead');
+  th.innerHTML='<tr style="background:#222018;border-bottom:1px solid #272320">'
+    +['D\u00eda','Labor real','Labor \u00f3ptimo','\u0394 Labor','Venta perdida','Impacto neto','Errores'].map(function(h){
+      return '<th style="padding:8px 10px;text-align:right;font-size:9px;color:#6b6258;letter-spacing:.08em;text-transform:uppercase;font-weight:600">'+h+'</th>';
+    }).join('').replace('>D\u00eda<','><th style="padding:8px 10px;text-align:left;font-size:9px;color:#6b6258;letter-spacing:.08em;text-transform:uppercase;font-weight:600">D\u00eda</th><')
+    +'</tr>';
+  tbl.appendChild(th);
+  var tb=document.createElement('tbody');
+  r.forEach(function(d){
+    var tr=document.createElement('tr');
+    tr.style.borderBottom='1px solid #272320';
+    var netC2=d.netImpact>0?'#ff6b3d':'#5dba7d';
+    var netS2=d.netImpact>0?'+':'';
+    var lc=d.laborSaving>0?'#ff6b3d':'#5dba7d';
+    tr.innerHTML='<td style="padding:8px 10px;font-weight:600;color:#f0ebe3">'+d.day+'</td>'
+      +'<td style="padding:8px 10px;text-align:right;font-family:monospace;color:#b8b0a5">$'+d.dayLabor+'</td>'
+      +'<td style="padding:8px 10px;text-align:right;font-family:monospace;color:#5dba7d">$'+d.optLabor+'</td>'
+      +'<td style="padding:8px 10px;text-align:right;font-family:monospace;font-weight:700;color:'+lc+'">+$'+d.laborSaving+'</td>'
+      +'<td style="padding:8px 10px;text-align:right;font-family:monospace;color:#ff6b3d">-$'+d.lostSales+'</td>'
+      +'<td style="padding:8px 10px;text-align:right;font-family:monospace;font-weight:700;color:'+netC2+'">'+netS2+'$'+d.netImpact+'</td>'
+      +'<td style="padding:8px 10px;text-align:center;font-size:10px;color:#6b6258">'+d.rushMisses+' rush \u00b7 '+d.overStaffHours+'h over</td>';
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);
+  // Totals row
+  var tf=document.createElement('tfoot');
+  var netC3=data.grandNet>0?'#ff6b3d':'#5dba7d';
+  tf.innerHTML='<tr style="background:#222018;border-top:2px solid #d44a12">'
+    +'<td style="padding:10px;font-weight:700;color:#f0ebe3">SEMANA</td>'
+    +'<td colspan="2"></td>'
+    +'<td style="padding:10px;text-align:right;font-weight:700;font-family:monospace;color:#ff6b3d">+$'+data.grandTotalSaving+'</td>'
+    +'<td style="padding:10px;text-align:right;font-weight:700;font-family:monospace;color:#ff6b3d">-$'+data.grandLostSales+'</td>'
+    +'<td style="padding:10px;text-align:right;font-weight:700;font-family:monospace;color:'+netC3+'">'+netS+'$'+data.grandNet+'</td>'
+    +'<td></td></tr>';
+  tbl.appendChild(tf);
+  tw.appendChild(tbl);box.appendChild(tw);
+  // Note
+  var note=document.createElement('div');
+  note.style.cssText='padding:12px 20px 0;font-size:10px;color:#6b6258;line-height:1.7;font-style:italic';
+  note.textContent='* Labor real simula comportamiento sin ShiftSense: corte 1 mesero antes de rush, exceso en horas lentas. '
+    +'Labor \u00f3ptimo = recomendaci\u00f3n ShiftSense. Venta perdida = 15% revenue en rush con understaff.';
+  box.appendChild(note);
+  el.appendChild(box);
+  document.querySelector('body').appendChild(el);
+}
+
+// ═══════════════════════════════════
+// INIT — Real time loop
+// ═══════════════════════════════════
+renderAll();
+initWeather();
+initSimBadge();
+// Update every 30 seconds in live mode
+setInterval(function(){
+  if(isLive()) renderAll();
+}, 30000);
+// Clock updates every second
+setInterval(function(){
+  if(isLive()) updateClock();
+}, 1000);
+</script>
+</body>
+</html>
